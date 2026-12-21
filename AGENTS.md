@@ -15,7 +15,7 @@ Keep both in sync when a rule changes.
 - **Supported languages:** `en, nl, de, fr, it, sv, no, es, da, pl`. Every user-facing string exists in all of them.
 - **Community topic:** https://community.homey.app/t/94499 (`homeyCommunityTopicId` in the manifest).
 - **Store pages:** https://homey.app/a/codes.lucasvdh.omnik (live), https://homey.app/a/codes.lucasvdh.omnik/test (test).
-- **External API / protocol:** the WiFi module's binary protocol on TCP/8899 (`lib/omnik-tcp-client.ts`), with `/js/status.js` over HTTP/80 as fallback and for pairing (`lib/omnik-http-client.ts`). Background: `docs/en/protocols.md`.
+- **External API / protocol:** the WiFi module's binary protocol on TCP/8899 (`lib/omnik-tcp-client.ts`), with `/js/status.js` (or `/status.html`, `lib/status-html.ts`) over HTTP/80 as fallback and for pairing (`lib/omnik-http-client.ts`). Background: `docs/en/protocols.md`.
 - **Docs:** `docs/en/` and `docs/nl/` are the user-facing GitBook (homey-omnik.gitbook.io). The other files in `docs/` are contributor and agent docs.
 
 App-specific traps (keep this list current):
@@ -28,7 +28,7 @@ App-specific traps (keep this list current):
 - Availability only changes on transitions and never throws: `setUnavailable` on every poll caused `SQLITE_FULL` crashes (#4, #6).
 - In `onSettings` the new values aren't persisted yet; `buildApi(newSettings)` takes them as overrides.
 - Discovery is Homey's MAC strategy (`omnik-wifi-module`), deliberately not linked to the driver so Homey doesn't manage availability (night shutdown). Pairing and polling must keep working when it finds nothing. Not yet verified on a real Homey.
-- Firmware differs per module: `/js/status.js` may expose `webData` or only `myDeviceArray[0]` (#1), and an empty `myDeviceArray` / `yz_device_num="0"` means the inverter is asleep, not unsupported.
+- Firmware differs per module: `/js/status.js` may expose `webData` or only `myDeviceArray[0]` (#1), and an empty `myDeviceArray` / `yz_device_num="0"` means the inverter is asleep, not unsupported. Modules without a usable `status.js` may have `/status.html` (#30), where energies are plain kWh and `cover_mid` is the module S/N.
 - The diagnostic report itself (the markdown users paste into GitHub) is English on purpose: it is read by the maintainer. Everything around it (settings page, progress, errors) uses locale keys under `settings.*`.
 
 ---

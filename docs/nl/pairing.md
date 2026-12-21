@@ -18,7 +18,7 @@ In de Homey-app: *+ Apparaat toevoegen* → *Omnik* → *Omnik-omvormer*.
 
 Tik op de omvormer in de lijst met gevonden apparaten, of vul het IP in en tik op *Volgende*. In de lijst kunnen ook andere apparaten met dezelfde WiFi-chip staan; de app controleert of het een Omnik is voordat hij wordt toegevoegd. De app:
 
-1. Leest `/js/status.js` van de omvormer en haalt automatisch het serienummer van de WiFi-module op
+1. Leest `/js/status.js` (of `/status.html`) van de omvormer en haalt automatisch het serienummer van de WiFi-module op
 2. Probeert het binaire TCP/8899-protocol met dat serienummer (voorkeur - geeft meer data)
 3. Valt terug op HTTP als TCP niet reageert
 4. Toont je de live waardes op een bevestigingsscherm zodat je kunt verifiëren voordat je toevoegt
@@ -29,7 +29,7 @@ De fabrieksdefault is `admin` / `admin` - beide velden zijn voor-ingevuld, je ho
 
 ## Als auto-detect je omvormer niet vindt
 
-Sommige oudere firmwares hebben geen `/js/status.js` (je krijgt dan een 404). De app biedt dan een *handmatige S/N-invoer*-scherm:
+Sommige oudere firmwares hebben geen `/js/status.js` en ook geen bruikbare `/status.html`. De app biedt dan een *handmatige S/N-invoer*-scherm:
 
 1. Zoek de sticker met het 10-cijferige serienummer. Bij de meeste modellen zit die op de WiFi-stick die op de omvormer is gestoken - maar de TL2-serie en sommige andere modellen hebben de WiFi-module **ingebouwd**, dan zit de sticker op de omvormer zelf.
 2. Het nummer begint meestal met `160`, `161`, `604` of `646`.

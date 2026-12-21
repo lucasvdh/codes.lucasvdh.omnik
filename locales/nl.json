@@ -41,7 +41,7 @@
         "missing_wifi_sn": "Geef een numeriek WiFi S/N op",
         "host_unreachable": "Kon geen verbinding maken met de Omnik omvormer op dit IP-adres. Controleer of het IP-adres correct is en de omvormer is ingeschakeld.",
         "connection_timed_out": "Er is een time-out opgetreden bij het verbinden met uw Omnik omvormer.",
-        "unexpected_response": "Onverwachte reactie ontvangen van uw Omnik omvormer. De app ondersteunt het legacy 0x68-protocol op TCP/8899 en de /js/status.js HTTP-fallback. Deel je model op GitHub als geen van beide werkt.",
+        "unexpected_response": "Onverwachte reactie ontvangen van uw Omnik omvormer. De app ondersteunt het legacy 0x68-protocol op TCP/8899 en de HTTP-pagina's /js/status.js en /status.html. Deel je model op GitHub als dit allemaal niet werkt.",
         "inverter_asleep": "De WiFi-module reageert, maar er zijn geen omvormergegevens beschikbaar. De omvormer slaapt waarschijnlijk. Omnik-omvormers schakelen uit bij onvoldoende zonlicht. Probeer het opnieuw zodra de zon op is en de omvormer produceert.",
         "auth_failed": "Authenticatie mislukt. Controleer de gebruikersnaam en het wachtwoord.",
         "adding_device": "Er is iets misgegaan bij het toevoegen van het apparaat.\n\nHet kan zijn dat de omvormer al als apparaat is toegevoegd."
@@ -55,7 +55,7 @@
   },
   "settings": {
     "title": "Diagnoserapport",
-    "lead": "Maakt een momentopname van één Omnik-omvormer: de instellingen, opgeslagen status, waarden van de capabilities en het resultaat van tests op het binaire protocol via TCP-poort 8899 en de HTTP-pagina /js/status.js. Het rapport blijft op je apparaat en wordt nergens heen gestuurd. Gebruik het als je een probleem meldt.",
+    "lead": "Maakt een momentopname van één Omnik-omvormer: de instellingen, opgeslagen status, waarden van de capabilities en het resultaat van tests op het binaire protocol via TCP-poort 8899 en de HTTP-pagina's /js/status.js en /status.html. Het rapport blijft op je apparaat en wordt nergens heen gestuurd. Gebruik het als je een probleem meldt.",
     "tab_paired": "Gekoppeld apparaat",
     "tab_ip": "Via IP-adres",
     "generate": "Rapport maken",
@@ -64,7 +64,7 @@
     "ip_placeholder": "bijv. 192.168.1.42",
     "probe_ip": "IP testen",
     "probing": "Bezig met testen…",
-    "hint_ip": "Gebruik dit als koppelen mislukt. /js/status.js wordt getest zonder inlog en met de standaard admin/admin. Het binaire protocol op TCP-poort 8899 kan pas getest worden als het S/N van de WiFi-module bekend is.",
+    "hint_ip": "Gebruik dit als koppelen mislukt. /js/status.js en /status.html worden getest zonder inlog en met de standaard fabrieksinloggegevens. Het binaire protocol op TCP-poort 8899 kan pas getest worden als het S/N van de WiFi-module bekend is.",
     "output_placeholder": "Het rapport verschijnt hier nadat je het hebt gemaakt.",
     "copy": "Kopiëren naar klembord",
     "footer": "Plak het gekopieerde rapport in een nieuwe GitHub-issue. Het rapport bevat het lokale IP-adres, MAC-adres en serienummer van je omvormer. Die zijn alleen bruikbaar binnen je thuisnetwerk. Het HTTP-wachtwoord wordt automatisch verwijderd. Wil je de andere gegevens ook weghalen, pas de tekst dan aan na het plakken.",
@@ -89,7 +89,7 @@
     "progress": {
       "arp": "MAC-adres opzoeken via ARP…",
       "arp_ip": "MAC-adres van __ip__ opzoeken via ARP…",
-      "probing_http": "TCP-poort 8899 controleren en /js/status.js lezen op __ip__…",
+      "probing_http": "TCP-poort 8899 controleren en /js/status.js en /status.html lezen op __ip__…",
       "probing_tcp": "Binaire protocol testen met S/N __sn__…",
       "skipping_tcp": "Test van het binaire protocol overgeslagen: geen S/N van de WiFi-module beschikbaar.",
       "rendering": "Alle tests klaar, rapport wordt gemaakt…"

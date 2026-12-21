@@ -14,9 +14,9 @@ The original way Omnik sticks were designed to talk. The app sends a small reque
 - Today's production (kWh)
 - Lifetime cumulative production (kWh)
 
-## HTTP (`/js/status.js`)
+## HTTP (`/js/status.js` or `/status.html`)
 
-The same WiFi module also runs a small web server. The app fetches `/js/status.js` and parses the embedded JavaScript variables.
+The same WiFi module also runs a small web server. The app fetches `/js/status.js` and parses the embedded JavaScript variables. If that page is missing or blank, it reads `/status.html` instead.
 
 **What you get over HTTP:**
 - Current AC power

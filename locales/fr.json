@@ -41,7 +41,7 @@
         "missing_wifi_sn": "Veuillez fournir un numéro de série WiFi numérique",
         "host_unreachable": "Impossible de contacter l'onduleur Omnik à cette adresse IP. Assurez-vous que l'adresse IP est correcte et que l'onduleur est allumé.",
         "connection_timed_out": "Une temporisation s'est produite lors de la connexion à votre onduleur Omnik.",
-        "unexpected_response": "Réponse inattendue reçue de votre onduleur Omnik. L'application prend en charge le protocole 0x68 hérité sur TCP/8899 et le repli HTTP /js/status.js. Veuillez partager votre modèle sur GitHub si aucun ne fonctionne.",
+        "unexpected_response": "Réponse inattendue reçue de votre onduleur Omnik. L'application prend en charge le protocole 0x68 hérité sur TCP/8899 et les pages HTTP /js/status.js et /status.html. Veuillez partager votre modèle sur GitHub si aucun ne fonctionne.",
         "inverter_asleep": "Le module WiFi répond mais aucune donnée d'onduleur n'est disponible. L'onduleur est probablement en veille. Les onduleurs Omnik s'éteignent en cas de luminosité insuffisante. Réessayez quand le soleil est levé et que l'onduleur produit.",
         "auth_failed": "Échec de l'authentification. Veuillez vérifier le nom d'utilisateur et le mot de passe.",
         "adding_device": "Une erreur s'est produite lors de l'ajout de l'appareil.\n\nIl se peut que l'onduleur ait déjà été ajouté comme appareil."
@@ -55,7 +55,7 @@
   },
   "settings": {
     "title": "Rapport de diagnostic",
-    "lead": "Crée un instantané d'un onduleur Omnik : ses réglages, son état enregistré, les valeurs des capacités et le résultat des tests du protocole binaire sur le port TCP 8899 et de la page HTTP /js/status.js. Le rapport reste sur votre appareil et n'est envoyé nulle part. Utilisez-le pour signaler un problème.",
+    "lead": "Crée un instantané d'un onduleur Omnik : ses réglages, son état enregistré, les valeurs des capacités et le résultat des tests du protocole binaire sur le port TCP 8899 et des pages HTTP /js/status.js et /status.html. Le rapport reste sur votre appareil et n'est envoyé nulle part. Utilisez-le pour signaler un problème.",
     "tab_paired": "Appareil associé",
     "tab_ip": "Par adresse IP",
     "generate": "Créer le rapport",
@@ -64,7 +64,7 @@
     "ip_placeholder": "ex. 192.168.1.42",
     "probe_ip": "Tester l'IP",
     "probing": "Test en cours…",
-    "hint_ip": "Utilisez ceci lorsque l'association échoue. /js/status.js est testé sans identifiants et avec admin/admin par défaut. Le protocole binaire sur le port TCP 8899 ne peut être testé qu'une fois le N/S du module WiFi connu.",
+    "hint_ip": "Utilisez ceci lorsque l'association échoue. /js/status.js et /status.html sont testés sans identifiants et avec les identifiants d'usine par défaut. Le protocole binaire sur le port TCP 8899 ne peut être testé qu'une fois le N/S du module WiFi connu.",
     "output_placeholder": "Le rapport apparaît ici une fois créé.",
     "copy": "Copier dans le presse-papiers",
     "footer": "Collez le rapport copié dans un nouveau ticket GitHub. Le rapport contient l'adresse IP locale, l'adresse MAC et le numéro de série de votre onduleur. Ils ne sont utiles qu'à l'intérieur de votre réseau domestique. Le mot de passe HTTP est supprimé automatiquement. Si vous préférez, supprimez les autres identifiants après avoir collé le texte.",
@@ -89,7 +89,7 @@
     "progress": {
       "arp": "Recherche de l'adresse MAC via ARP…",
       "arp_ip": "Recherche de l'adresse MAC de __ip__ via ARP…",
-      "probing_http": "Vérification du port TCP 8899 et lecture de /js/status.js sur __ip__…",
+      "probing_http": "Vérification du port TCP 8899 et lecture de /js/status.js et /status.html sur __ip__…",
       "probing_tcp": "Test du protocole binaire avec le N/S __sn__…",
       "skipping_tcp": "Test du protocole binaire ignoré : aucun N/S du module WiFi disponible.",
       "rendering": "Tous les tests sont terminés, création du rapport…"
