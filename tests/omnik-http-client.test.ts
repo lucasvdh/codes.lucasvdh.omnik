@@ -18,6 +18,43 @@ const LEGACY_BODY = `${META}var webData="${FIELDS}";\n`;
 const MY_DEVICE_ARRAY_BODY = `${META}var myDeviceArray=new Array();\nmyDeviceArray[0]="${FIELDS}";\n`;
 const ASLEEP_BODY = `${META}var yz_device_num="0";\nvar myDeviceArray=new Array();\n`;
 
+// Variable layout from an Omnik2500tl page (klaasnicolaas/python-omnikinverter); values are made up.
+const statusHtml = (values: Record<string, string> = {}) => {
+  const vars = {
+    webdata_sn: "NLDN0000000000000",
+    webdata_msvn: "V5.07Build245",
+    webdata_ssvn: "",
+    webdata_pv_type: "Omnik2500tl ",
+    webdata_rate_p: "2500",
+    webdata_now_p: "219",
+    webdata_today_e: "0.23",
+    webdata_total_e: "6454.5",
+    cover_mid: "600000001",
+    ...values,
+  };
+  const script = Object.entries(vars).map(([name, value]) => `var ${name} = "${value}";`).join("");
+  return `<html><script>${script}</script></html>`;
+};
+
+type Page = { status?: number; body?: string; hang?: boolean };
+
+async function withPages(pages: Record<string, Page>, run: (api: OmnikHttpApi, requested: string[]) => Promise<void>) {
+  const requested: string[] = [];
+  const server = await fakeHttpServer((req, res) => {
+    const url = req.url ?? "";
+    requested.push(url);
+    const page = pages[url] ?? { status: 404 };
+    if (page.hang) return;
+    res.writeHead(page.status ?? 200);
+    res.end(page.body ?? "");
+  });
+  try {
+    await run(new OmnikHttpApi({ address: "127.0.0.1", port: server.port, timeoutMs: 200 }), requested);
+  } finally {
+    await server.close();
+  }
+}
+
 async function withStatusJs(
   respond: { status?: number; body?: string; hang?: boolean },
   run: (api: (opts?: { user?: string; timeoutMs?: number }) => OmnikHttpApi) => Promise<void>,
@@ -118,5 +155,79 @@ describe("OmnikHttpApi over HTTP", () => {
   it("maps a refused connection to HostUnreachableError", async () => {
     const api = new OmnikHttpApi({ address: "127.0.0.1", port: await closedPort() });
     await assert.rejects(api.getData(), HostUnreachableError);
+  });
+});
+
+describe("OmnikHttpApi with modules that use status.html (#30)", () => {
+  for (const [name, statusJs] of [
+    ["missing", { status: 404 }],
+    ["blank", { body: "" }],
+  ] as const) {
+    it(`reads status.html when status.js is ${name}`, async () => {
+      await withPages({ "/js/status.js": statusJs, "/status.html": { body: statusHtml() } }, async (api) => {
+        const info = await api.discover();
+        assert.equal(info.wifiStickSn, "600000001");
+        assert.equal(info.inverterName, "NLDN0000000000000");
+        assert.equal(info.model, "Omnik2500tl");
+        assert.equal(info.data.currentPower, 219);
+        assert.equal(info.data.dailyProduction, 0.23);
+        assert.equal(info.data.totalProduction, 6454.5);
+        assert.ok(Number.isNaN(info.data.currentVoltage), "status.html has no voltage");
+      });
+    });
+  }
+
+  it("does not request status.html when status.js works", async () => {
+    await withPages({ "/js/status.js": { body: LEGACY_BODY } }, async (api, requested) => {
+      await api.getData();
+      assert.deepEqual(requested, ["/js/status.js"]);
+    });
+  });
+
+  it("does not request status.html when status.js says the inverter is asleep", async () => {
+    await withPages({ "/js/status.js": { body: ASLEEP_BODY } }, async (api, requested) => {
+      await assert.rejects(api.getData(), InverterAsleepError);
+      assert.deepEqual(requested, ["/js/status.js"]);
+    });
+  });
+
+  it("asks for a login when only status.html is protected", async () => {
+    await withPages({ "/status.html": { status: 401 } }, async (api) => {
+      await assert.rejects(api.discover(), UnauthorizedError);
+    });
+  });
+
+  it("reports the status.js error when status.html is no help either", async () => {
+    await withPages({}, async (api) => {
+      await assert.rejects(api.discover(), UnexpectedResponseError);
+    });
+    await withPages({ "/status.html": { hang: true } }, async (api) => {
+      await assert.rejects(api.discover(), UnexpectedResponseError);
+    });
+    await withPages({ "/js/status.js": { body: "" }, "/status.html": { body: "<html></html>" } }, async (api) => {
+      await assert.rejects(api.discover(), ParseError);
+    });
+  });
+
+  it("treats an empty power value as an inverter that is asleep", async () => {
+    const body = statusHtml({ webdata_now_p: "", webdata_today_e: "", webdata_total_e: "" });
+    await withPages({ "/status.html": { body } }, async (api) => {
+      await assert.rejects(api.getData(), InverterAsleepError);
+    });
+  });
+
+  it("reports missing totals as NaN, never as 0", async () => {
+    const body = statusHtml({ webdata_today_e: "", webdata_total_e: " " });
+    await withPages({ "/status.html": { body } }, async (api) => {
+      const data = await api.getData();
+      assert.ok(Number.isNaN(data.dailyProduction));
+      assert.ok(Number.isNaN(data.totalProduction));
+    });
+  });
+
+  it("does not pair without a WiFi module S/N, the inverter S/N is no substitute", async () => {
+    await withPages({ "/status.html": { body: statusHtml({ cover_mid: "" }) } }, async (api) => {
+      await assert.rejects(api.discover(), ParseError);
+    });
   });
 });

@@ -59,7 +59,26 @@ Used during pairing (it contains the WiFi module S/N) and as fallback for pollin
 
 An empty `myDeviceArray` or `yz_device_num = "0"` while `m2mMid` is present means the inverter is asleep, not that the firmware is unsupported. The page can also hold the home Wi-Fi name and key; the diagnostic report redacts those.
 
-Some modules require basic auth (often `admin`/`admin`).
+Some modules require basic auth (often `admin`/`admin`, on the NS series `admin`/`500005`).
+
+## HTTP, `/status.html` on port 80
+
+Some modules answer `/js/status.js` with a 404 or a blank page and have separate variables in `/status.html` instead (#30). The app only requests this page when `status.js` is unusable. The device stays on protocol `http`.
+
+| Variable | Field |
+| --- | --- |
+| `cover_mid` | WiFi module S/N |
+| `webdata_sn` | inverter S/N, not usable as WiFi module S/N |
+| `webdata_msvn`, `webdata_ssvn` | master and slave firmware |
+| `webdata_pv_type` | model |
+| `webdata_now_p` | current AC power (W) |
+| `webdata_today_e` | energy today, kWh (not scaled, unlike `status.js`) |
+| `webdata_total_e` | energy lifetime, kWh (not scaled) |
+| `cover_ver`, `cover_sta_mac` | WiFi firmware and MAC address |
+
+- Source: the Omnik2500tl fixture in klaasnicolaas/python-omnikinverter and the script in #30. Not yet verified on a module of our own users, in particular that `cover_mid` is the S/N on the sticker.
+- At night the module is normally off together with the inverter, so the page is unreachable. An empty `webdata_now_p` is treated as asleep too, as a precaution; it has not been seen in practice.
+- Not supported: `/status.json?CMD=inv_query` (seen on an omnik2000tl2, same Python library) and `inverter.cgi` (newer Solis sticks).
 
 ## Discovery
 

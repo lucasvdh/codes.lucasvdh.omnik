@@ -305,7 +305,7 @@ class OmnikLocal extends Homey.Driver {
 
     // The S/N becomes the device id (a number), so it must be numeric.
     if (!/^\d+$/.test(discovery.wifiStickSn)) {
-      throw new ParseError(`m2mMid "${discovery.wifiStickSn}" is not numeric`);
+      throw new ParseError(`WiFi module S/N "${discovery.wifiStickSn}" is not numeric`);
     }
 
     // S/Ns above 32 bits (some 604/646 modules) can't be sent over TCP; those stay on HTTP.

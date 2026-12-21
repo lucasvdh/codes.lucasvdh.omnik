@@ -14,9 +14,9 @@ De originele manier waarop Omnik-sticks zijn ontworpen om te communiceren. De ap
 - Productie van vandaag (kWh)
 - Cumulatieve lifetime productie (kWh)
 
-## HTTP (`/js/status.js`)
+## HTTP (`/js/status.js` of `/status.html`)
 
-Dezelfde WiFi-module draait ook een kleine webserver. De app haalt `/js/status.js` op en parseert de JavaScript-variabelen daarin.
+Dezelfde WiFi-module draait ook een kleine webserver. De app haalt `/js/status.js` op en parseert de JavaScript-variabelen daarin. Ontbreekt die pagina of is hij leeg, dan leest de app `/status.html`.
 
 **Wat je via HTTP krijgt:**
 - Actueel AC-vermogen

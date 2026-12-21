@@ -41,7 +41,7 @@
         "missing_wifi_sn": "Oppgi et numerisk WiFi S/N",
         "host_unreachable": "Kunne ikke nå Omnik-inverteren på denne IP-adressen. Sørg for at IP-adressen er korrekt og inverteren er på.",
         "connection_timed_out": "Tidsavbrudd ved tilkobling til din Omnik-inverter.",
-        "unexpected_response": "Mottok et uventet svar fra din Omnik-inverter. Appen støtter det eldre 0x68-protokollet på TCP/8899 og /js/status.js HTTP-reserve. Del gjerne din modell på GitHub hvis ingen av dem fungerer.",
+        "unexpected_response": "Mottok et uventet svar fra din Omnik-inverter. Appen støtter det eldre 0x68-protokollet på TCP/8899 og HTTP-sidene /js/status.js og /status.html. Del gjerne din modell på GitHub hvis ingenting av dette fungerer.",
         "inverter_asleep": "WiFi-modulen svarer, men det finnes ingen omformerdata. Omformeren er sannsynligvis i hvilemodus. Omnik-omformere slår seg av ved utilstrekkelig sollys. Prøv igjen når solen er oppe og omformeren produserer.",
         "auth_failed": "Autentisering mislyktes. Sjekk brukernavn og passord.",
         "adding_device": "Noe gikk galt under tillegg av enheten.\n\nDet kan være at inverteren allerede er lagt til som en enhet."
@@ -55,7 +55,7 @@
   },
   "settings": {
     "title": "Diagnoserapport",
-    "lead": "Lager et øyeblikksbilde av én Omnik-omformer: innstillinger, lagret tilstand, verdier for funksjonene og resultatet av tester av den binære protokollen på TCP-port 8899 og HTTP-siden /js/status.js. Rapporten blir på enheten din og sendes ingen steder. Bruk den når du rapporterer et problem.",
+    "lead": "Lager et øyeblikksbilde av én Omnik-omformer: innstillinger, lagret tilstand, verdier for funksjonene og resultatet av tester av den binære protokollen på TCP-port 8899 og HTTP-sidene /js/status.js og /status.html. Rapporten blir på enheten din og sendes ingen steder. Bruk den når du rapporterer et problem.",
     "tab_paired": "Paret enhet",
     "tab_ip": "Via IP-adresse",
     "generate": "Lag rapport",
@@ -64,7 +64,7 @@
     "ip_placeholder": "f.eks. 192.168.1.42",
     "probe_ip": "Test IP",
     "probing": "Tester…",
-    "hint_ip": "Bruk dette når paringen mislykkes. /js/status.js testes uten innlogging og med standard admin/admin. Den binære protokollen på TCP-port 8899 kan bare testes når S/N for WiFi-modulen er kjent.",
+    "hint_ip": "Bruk dette når paringen mislykkes. /js/status.js og /status.html testes uten innlogging og med standard fabrikkinnlogginger. Den binære protokollen på TCP-port 8899 kan bare testes når S/N for WiFi-modulen er kjent.",
     "output_placeholder": "Rapporten vises her etter at du har laget den.",
     "copy": "Kopier til utklippstavlen",
     "footer": "Lim inn den kopierte rapporten i en ny GitHub-sak. Rapporten inneholder omformerens lokale IP-adresse, MAC-adresse og serienummer. Disse er bare nyttige innenfor hjemmenettverket ditt. HTTP-passordet fjernes automatisk. Hvis du vil, kan du fjerne de andre opplysningene etter at du har limt inn.",
@@ -89,7 +89,7 @@
     "progress": {
       "arp": "Slår opp MAC-adressen via ARP…",
       "arp_ip": "Slår opp MAC-adressen til __ip__ via ARP…",
-      "probing_http": "Sjekker TCP-port 8899 og leser /js/status.js på __ip__…",
+      "probing_http": "Sjekker TCP-port 8899 og leser /js/status.js og /status.html på __ip__…",
       "probing_tcp": "Tester den binære protokollen med S/N __sn__…",
       "skipping_tcp": "Test av den binære protokollen hoppet over: ingen S/N for WiFi-modulen tilgjengelig.",
       "rendering": "Alle tester ferdige, lager rapporten…"

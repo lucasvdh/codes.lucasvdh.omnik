@@ -8,6 +8,7 @@ import {
   classifySocketError,
 } from "./errors";
 import type { InverterData } from "./omnik-tcp-client";
+import { STATUS_HTML_PATH, parseStatusHtml, readPageVar } from "./status-html";
 
 export interface HttpAuth {
   user: string;
@@ -17,23 +18,14 @@ export interface HttpAuth {
 export interface DiscoveryInfo {
   inverterName: string;
   model: string;
-  /** WiFi-stick S/N (m2mMid). This is the value used as wifiSn for the binary protocol. */
+  /** WiFi-stick S/N (m2mMid or cover_mid). This is the value used as wifiSn for the binary protocol. */
   wifiStickSn: string;
   masterFirmware: string;
   slaveFirmware: string;
   data: InverterData;
 }
 
-interface StatusJsPayload {
-  meta: {
-    m2mMid: string;
-    version: string;
-    wlanMac: string;
-  };
-  webData: string[];
-}
-
-/** Reads `/js/status.js` over HTTP. Fields: docs/development/protocol.md. */
+/** Reads `/js/status.js`, or `/status.html` on modules without it. Fields: docs/development/protocol.md. */
 export class OmnikHttpApi {
   private readonly address: string;
   private readonly auth?: HttpAuth;
@@ -58,41 +50,48 @@ export class OmnikHttpApi {
   }
 
   async getData(): Promise<InverterData> {
-    const { webData } = await this.fetchStatusJs();
-    return OmnikHttpApi.parseInverterData(webData);
+    return (await this.fetchStatus()).data;
   }
 
   async discover(): Promise<DiscoveryInfo> {
-    const { meta, webData } = await this.fetchStatusJs();
-    if (!meta.m2mMid) {
-      throw new ParseError("status.js missing m2mMid");
+    const status = await this.fetchStatus();
+    if (!status.wifiStickSn) {
+      throw new ParseError("status page has no WiFi module S/N");
     }
+    return status;
+  }
+
+  private async fetchStatus(): Promise<DiscoveryInfo> {
+    try {
+      return this.parseStatusJs(await this.httpGet("/js/status.js"));
+    } catch (err) {
+      const pageUnusable = err instanceof ParseError || err instanceof UnexpectedResponseError;
+      if (!pageUnusable) throw err;
+      return this.fetchStatusHtml(err);
+    }
+  }
+
+  /** Some modules answer status.js with a 404 or a blank page (#30). */
+  private async fetchStatusHtml(statusJsError: Error): Promise<DiscoveryInfo> {
+    try {
+      return parseStatusHtml(await this.httpGet(STATUS_HTML_PATH));
+    } catch (err) {
+      const isAnswer = err instanceof UnauthorizedError || err instanceof InverterAsleepError;
+      throw isAnswer ? err : statusJsError;
+    }
+  }
+
+  private parseStatusJs(body: string): DiscoveryInfo {
+    const wifiStickSn = readPageVar(body, "m2mMid") ?? "";
+    const webData = this.extractWebData(body, wifiStickSn);
     return {
       inverterName: webData[0] ?? "",
-      model: (webData[3] ?? "").trim(),
-      wifiStickSn: meta.m2mMid,
+      model: webData[3] ?? "",
+      wifiStickSn,
       masterFirmware: webData[1] ?? "",
       slaveFirmware: webData[2] ?? "",
       data: OmnikHttpApi.parseInverterData(webData),
     };
-  }
-
-  private async fetchStatusJs(): Promise<StatusJsPayload> {
-    const body = await this.httpGet("/js/status.js");
-    const meta = {
-      m2mMid: this.extractVar(body, "m2mMid"),
-      version: this.extractVar(body, "version"),
-      wlanMac: this.extractVar(body, "wlanMac"),
-    };
-    try {
-      return { meta, webData: this.extractWebData(body) };
-    } catch (err) {
-      // Module alive (m2mMid) but no inverter listed: asleep, not unsupported firmware.
-      if (err instanceof ParseError && meta.m2mMid && this.isInverterAsleep(body)) {
-        throw new InverterAsleepError(meta.m2mMid);
-      }
-      throw err;
-    }
   }
 
   private isInverterAsleep(body: string): boolean {
@@ -121,20 +120,16 @@ export class OmnikHttpApi {
     };
   }
 
-  private extractVar(body: string, name: string): string {
-    const m = body.match(new RegExp(`var\\s+${name}\\s*=\\s*"([^"]*)"`));
-    return m ? m[1] : "";
-  }
-
-  private extractWebData(body: string): string[] {
+  private extractWebData(body: string, wifiStickSn: string): string[] {
     // Older firmware has `webData`; newer firmware (H4.01.51MW, #1) only `myDeviceArray[0]`.
     const match =
       body.match(/webData\s*=\s*"([^"]*)"/) ??
       body.match(/myDeviceArray\s*\[\s*0\s*\]\s*=\s*"([^"]*)"/);
-    if (!match) {
-      throw new ParseError("status.js does not contain webData or myDeviceArray[0]");
-    }
-    return match[1].split(",").map((f) => f.trim());
+    if (match) return match[1].split(",").map((f) => f.trim());
+
+    // Module alive (m2mMid) but no inverter listed: asleep, not unsupported firmware.
+    if (wifiStickSn && this.isInverterAsleep(body)) throw new InverterAsleepError(wifiStickSn);
+    throw new ParseError("status.js does not contain webData or myDeviceArray[0]");
   }
 
   private httpGet(path: string): Promise<string> {

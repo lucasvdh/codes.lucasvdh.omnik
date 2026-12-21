@@ -3,16 +3,19 @@ import net from "node:net";
 import type HomeyDevice from "homey/lib/Device";
 import { OmnikHttpApi } from "./omnik-http-client";
 import { OmnikLocalApi, OmnikProtocol, type InverterData } from "./omnik-tcp-client";
+import { STATUS_HTML_PATH, parseStatusHtml, readPageVar } from "./status-html";
 
 const SECRET_SETTINGS_KEYS = new Set<string>(["http_user", "http_password"]);
 
-// status.js can contain the home Wi-Fi name and key and the public IP; users paste reports publicly.
+// The status pages can contain the home Wi-Fi name and key and the public IP; users paste reports publicly.
 const SECRET_STATUS_VAR = /ssid|key|psk|pass|pwd|wan/i;
 
-export function redactStatusJs(body: string): string {
-  return body.replace(/(var\s+(\w+)\s*=\s*")([^"]*)(")/g, (match, prefix: string, name: string, _value, suffix: string) =>
-    SECRET_STATUS_VAR.test(name) ? `${prefix}<redacted>${suffix}` : match,
-  );
+export function redactStatusPage(body: string): string {
+  return body
+    .replace(/(var\s+(\w+)\s*=\s*)("[^"]*"|'[^']*')/g, (match, prefix: string, name: string) =>
+      SECRET_STATUS_VAR.test(name) ? `${prefix}"<redacted>"` : match,
+    )
+    .replace(/<input\b[^>]*>/gi, (tag) => tag.replace(/(\svalue\s*=\s*)("[^"]*"|'[^']*'|[^\s>]+)/gi, '$1"<redacted>"'));
 }
 
 export interface ProbeResult {
@@ -27,16 +30,20 @@ export interface ProbeResult {
   responseRaw?: unknown;
 }
 
-export interface StatusJsSnapshot {
-  source: "no-auth" | "configured-auth" | "admin-admin-fallback";
+type StatusPagePath = "/js/status.js" | typeof STATUS_HTML_PATH;
+type StatusPageSource = "no-auth" | "configured-auth" | "admin-admin-fallback" | "admin-500005-fallback";
+
+export interface StatusPageSnapshot {
+  path: StatusPagePath;
+  source: StatusPageSource;
   statusCode: number;
   contentType?: string;
   bodyLength: number;
   bodyPreview: string;
-  m2mMid?: string;
+  wifiStickSn?: string;
   wlanMac?: string;
   wifiFirmware?: string;
-  webDataSource: "webData" | "myDeviceArray[0]" | "none";
+  webDataSource: "webData" | "myDeviceArray[0]" | "webdata_*" | "none";
   deviceFields?: string[];
   parseResult: "ok" | "parse-error" | "not-attempted";
   parseError?: string;
@@ -69,7 +76,7 @@ export interface DiagnosticReport {
   scopeTarget: string;
   device?: DeviceSnapshot;
   network?: NetworkSnapshot;
-  statusJs: StatusJsSnapshot[];
+  statusPages: StatusPageSnapshot[];
   probes: ProbeResult[];
 }
 
@@ -77,6 +84,11 @@ const RESPONSE_PREVIEW_LENGTH = 1200;
 const RAW_BODY_PREVIEW_LENGTH = 3000;
 const PER_PROBE_TIMEOUT_MS = 6_000;
 const TCP_REACHABILITY_TIMEOUT_MS = 3_000;
+
+interface PageLogin {
+  source: StatusPageSource;
+  auth?: { user: string; password: string };
+}
 
 interface ProbeRunner {
   (): Promise<unknown>;
@@ -104,7 +116,7 @@ export async function generateDeviceReport(opts: {
     ? { user: settings.http_user, password: settings.http_password ?? "" }
     : undefined;
 
-  const { probes, statusJs } = await runAllProbes({
+  const { probes, statusPages } = await runAllProbes({
     ip,
     wifiSn: Number.isFinite(wifiSn) ? wifiSn : undefined,
     auth,
@@ -120,7 +132,7 @@ export async function generateDeviceReport(opts: {
     scopeTarget: device.getName(),
     device: snapshotDevice(device),
     network,
-    statusJs,
+    statusPages,
     probes,
   };
 }
@@ -136,7 +148,7 @@ export async function generateIpReport(opts: {
 }): Promise<DiagnosticReport> {
   const { ip, appVersion, homeyFirmwareVersion, homeyPlatform, network, onProgress } = opts;
 
-  const { probes, statusJs } = await runAllProbes({ ip, onProgress });
+  const { probes, statusPages } = await runAllProbes({ ip, onProgress });
 
   return {
     generatedAt: new Date().toISOString(),
@@ -146,7 +158,7 @@ export async function generateIpReport(opts: {
     scope: "ip-only",
     scopeTarget: ip,
     network,
-    statusJs,
+    statusPages,
     probes,
   };
 }
@@ -188,57 +200,54 @@ async function runAllProbes(opts: {
   wifiSn?: number;
   auth?: { user: string; password: string };
   onProgress?: ProgressCallback;
-}): Promise<{ probes: ProbeResult[]; statusJs: StatusJsSnapshot[] }> {
+}): Promise<{ probes: ProbeResult[]; statusPages: StatusPageSnapshot[] }> {
   const { ip, auth, onProgress } = opts;
   let { wifiSn } = opts;
   const progress: ProgressCallback = (key, tokens) => onProgress?.(key, tokens);
 
   progress("probing_http", { ip });
 
-  // The raw status.js capture keeps the body even when parsing fails, and yields the S/N for TCP.
-  const phase1Tasks: Array<Promise<ProbeResult>> = [
-    runProbe(
-      "TCP/8899 port reachability",
-      `tcp://${ip}:8899`,
-      async () => {
-        const r = await probeTcpReachable(ip, 8899, TCP_REACHABILITY_TIMEOUT_MS);
-        return { open: r.open, errorCode: r.errorCode };
-      },
-    ),
-    runProbe(
-      "HTTP /js/status.js raw capture (no auth)",
-      `http://${ip}:80/js/status.js`,
-      () => probeRawStatusJs(ip, undefined, "no-auth"),
-    ),
-  ];
-  if (auth) {
-    phase1Tasks.push(
-      runProbe(
-        "HTTP /js/status.js raw capture (configured auth)",
-        `http://${ip}:80/js/status.js`,
-        () => probeRawStatusJs(ip, auth, "configured-auth"),
-      ),
-    );
-  } else {
-    phase1Tasks.push(
-      runProbe(
-        "HTTP /js/status.js raw capture (admin/admin)",
-        `http://${ip}:80/js/status.js`,
-        () => probeRawStatusJs(ip, { user: "admin", password: "admin" }, "admin-admin-fallback"),
-      ),
-    );
-  }
-  const phase1 = await Promise.all(phase1Tasks);
+  const reachability = runProbe("TCP/8899 port reachability", `tcp://${ip}:8899`, async () => {
+    const r = await probeTcpReachable(ip, 8899, TCP_REACHABILITY_TIMEOUT_MS);
+    return { open: r.open, errorCode: r.errorCode };
+  });
 
-  const statusJs: StatusJsSnapshot[] = phase1
+  // The raw captures keep the body even when parsing fails, and yield the S/N for TCP.
+  const pageProbes: ProbeResult[] = [];
+  const capture = async (path: StatusPagePath, logins: PageLogin[]) => {
+    const results = await Promise.all(
+      logins.map(({ source, auth: login }) =>
+        runProbe(`HTTP ${path} raw capture (${authLabel(source)})`, `http://${ip}:80${path}`, () =>
+          probeStatusPage(ip, path, login, source),
+        ),
+      ),
+    );
+    pageProbes.push(...results);
+    return results;
+  };
+  const logins: PageLogin[] = [
+    { source: "no-auth" },
+    auth ? { source: "configured-auth", auth } : { source: "admin-admin-fallback", auth: { user: "admin", password: "admin" } },
+  ];
+
+  // One page at a time: the module's web server is small.
+  await capture("/js/status.js", logins);
+  const htmlResults = await capture(STATUS_HTML_PATH, logins);
+  if (!auth && htmlResults.every((p) => isStatusPageSnapshot(p.responseRaw) && p.responseRaw.statusCode === 401)) {
+    // Factory login of the NS series.
+    await capture(STATUS_HTML_PATH, [
+      { source: "admin-500005-fallback", auth: { user: "admin", password: "500005" } },
+    ]);
+  }
+  const phase1 = [await reachability, ...pageProbes];
+
+  const statusPages = pageProbes
     .map((p) => p.responseRaw)
-    .filter((r): r is StatusJsSnapshot => isStatusJsSnapshot(r));
+    .filter((r): r is StatusPageSnapshot => isStatusPageSnapshot(r));
 
   if (!wifiSn) {
-    const discoveredMid = statusJs
-      .map((s) => s.m2mMid)
-      .find((v) => v && /^\d+$/.test(v));
-    if (discoveredMid) wifiSn = Number(discoveredMid);
+    const discoveredSn = statusPages.map((s) => s.wifiStickSn).find((v) => v && /^\d+$/.test(v));
+    if (discoveredSn) wifiSn = Number(discoveredSn);
   }
 
   const phase2Tasks: Array<Promise<ProbeResult>> = [];
@@ -268,7 +277,7 @@ async function runAllProbes(opts: {
         `tcp://${ip}:8899`,
         async () => {
           throw new Error(
-            "No WiFi-stick S/N known — neither pairing settings nor /js/status.js gave one (m2mMid missing or unreadable).",
+            "No WiFi-stick S/N known — neither pairing settings nor the status pages gave one (m2mMid / cover_mid missing or unreadable).",
           );
         },
       ),
@@ -277,10 +286,10 @@ async function runAllProbes(opts: {
   const phase2 = await Promise.all(phase2Tasks);
   progress("rendering");
 
-  return { probes: [...phase1, ...phase2], statusJs };
+  return { probes: [...phase1, ...phase2], statusPages };
 }
 
-function isStatusJsSnapshot(value: unknown): value is StatusJsSnapshot {
+function isStatusPageSnapshot(value: unknown): value is StatusPageSnapshot {
   return (
     typeof value === "object" &&
     value !== null &&
@@ -290,58 +299,81 @@ function isStatusJsSnapshot(value: unknown): value is StatusJsSnapshot {
   );
 }
 
-async function probeRawStatusJs(
+async function probeStatusPage(
   ip: string,
+  path: StatusPagePath,
   auth: { user: string; password: string } | undefined,
-  source: StatusJsSnapshot["source"],
-): Promise<StatusJsSnapshot> {
-  const res = await rawHttpGet(ip, "/js/status.js", auth, PER_PROBE_TIMEOUT_MS);
+  source: StatusPageSource,
+): Promise<StatusPageSnapshot> {
+  return inspectStatusPage(path, source, await rawHttpGet(ip, path, auth, PER_PROBE_TIMEOUT_MS));
+}
 
-  const matchVar = (name: string): string | undefined => {
-    const m = res.body.match(new RegExp(`var\\s+${name}\\s*=\\s*"([^"]*)"`));
-    return m?.[1];
-  };
-  const webDataMatch = res.body.match(/webData\s*=\s*"([^"]*)"/);
-  const arrayMatch = res.body.match(/myDeviceArray\s*\[\s*0\s*\]\s*=\s*"([^"]*)"/);
-  const rawFields = webDataMatch?.[1] ?? arrayMatch?.[1];
-  const webDataSource: StatusJsSnapshot["webDataSource"] = webDataMatch
-    ? "webData"
-    : arrayMatch
-      ? "myDeviceArray[0]"
-      : "none";
-  const deviceFields = rawFields?.split(",").map((f) => f.trim());
-
-  const snapshot: StatusJsSnapshot = {
+/** Non-2xx bodies (even 401) are kept: they help diagnose firmware quirks. */
+export function inspectStatusPage(
+  path: StatusPagePath,
+  source: StatusPageSource,
+  res: { statusCode: number; body: string; contentType: string },
+): StatusPageSnapshot {
+  const base = {
+    path,
     source,
     statusCode: res.statusCode,
     contentType: res.contentType || undefined,
     bodyLength: res.body.length,
-    bodyPreview: truncate(redactStatusJs(res.body), RAW_BODY_PREVIEW_LENGTH),
-    m2mMid: matchVar("m2mMid"),
-    wlanMac: matchVar("wlanMac"),
-    wifiFirmware: matchVar("version"),
-    webDataSource,
+    bodyPreview: previewStatusPage(path, res.body),
+  };
+  return path === STATUS_HTML_PATH
+    ? { ...base, ...inspectStatusHtml(res.body) }
+    : { ...base, ...inspectStatusJs(res.body) };
+}
+
+type PageFindings = Omit<
+  StatusPageSnapshot,
+  "path" | "source" | "statusCode" | "contentType" | "bodyLength" | "bodyPreview"
+>;
+
+/** In an HTML page the variables can come after a lot of markup. */
+function previewStatusPage(path: StatusPagePath, body: string): string {
+  const redacted = redactStatusPage(body);
+  const firstVar = path === STATUS_HTML_PATH ? redacted.search(/var\s+(webdata|cover)_/) : -1;
+  return truncate(firstVar > 0 ? `…${redacted.slice(firstVar)}` : redacted, RAW_BODY_PREVIEW_LENGTH);
+}
+
+function inspectStatusHtml(body: string): PageFindings {
+  const findings: PageFindings = {
+    wifiStickSn: readPageVar(body, "cover_mid"),
+    wlanMac: readPageVar(body, "cover_sta_mac"),
+    wifiFirmware: readPageVar(body, "cover_ver"),
+    webDataSource: "none",
+    parseResult: "not-attempted",
+  };
+  if (readPageVar(body, "webdata_now_p") === undefined) return findings;
+  return { ...findings, webDataSource: "webdata_*", ...tryParse(() => parseStatusHtml(body).data) };
+}
+
+function inspectStatusJs(body: string): PageFindings {
+  const webDataMatch = body.match(/webData\s*=\s*"([^"]*)"/);
+  const arrayMatch = body.match(/myDeviceArray\s*\[\s*0\s*\]\s*=\s*"([^"]*)"/);
+  const deviceFields = (webDataMatch?.[1] ?? arrayMatch?.[1])?.split(",").map((f) => f.trim());
+  const findings: PageFindings = {
+    wifiStickSn: readPageVar(body, "m2mMid"),
+    wlanMac: readPageVar(body, "wlanMac"),
+    wifiFirmware: readPageVar(body, "version"),
+    webDataSource: webDataMatch ? "webData" : arrayMatch ? "myDeviceArray[0]" : "none",
     deviceFields,
     parseResult: "not-attempted",
   };
+  if (!deviceFields || deviceFields.length < 8) return findings;
+  return { ...findings, ...tryParse(() => OmnikHttpApi.parseInverterData(deviceFields)) };
+}
 
-  if (deviceFields && deviceFields.length >= 8) {
-    try {
-      const parsed = OmnikHttpApi.parseInverterData(deviceFields);
-      snapshot.parseResult = "ok";
-      snapshot.parsed = {
-        currentPower: parsed.currentPower,
-        dailyProduction: parsed.dailyProduction,
-        totalProduction: parsed.totalProduction,
-      };
-    } catch (err) {
-      snapshot.parseResult = "parse-error";
-      snapshot.parseError = (err as Error).message;
-    }
+function tryParse(parse: () => InverterData): Pick<PageFindings, "parseResult" | "parseError" | "parsed"> {
+  try {
+    const { currentPower, dailyProduction, totalProduction } = parse();
+    return { parseResult: "ok", parsed: { currentPower, dailyProduction, totalProduction } };
+  } catch (err) {
+    return { parseResult: "parse-error", parseError: err instanceof Error ? err.message : String(err) };
   }
-
-  // Non-2xx bodies (even 401) are kept: they help diagnose firmware quirks.
-  return snapshot;
 }
 
 function rawHttpGet(
@@ -561,19 +593,19 @@ export function renderMarkdown(report: DiagnosticReport): string {
     lines.push("");
   }
 
-  if (report.statusJs.length > 0) {
-    lines.push("## /js/status.js inspection");
+  if (report.statusPages.length > 0) {
+    lines.push("## Status page inspection");
     lines.push("");
     lines.push(
-      "Raw HTTP capture of the inverter's status page. This is the primary data point for diagnosing unknown firmware variants — see the body preview below if parsing failed.",
+      "Raw HTTP captures of the module's status pages: /js/status.js and /status.html. This is the primary data point for diagnosing unknown firmware variants — see the body preview below if parsing failed.",
     );
     lines.push("");
-    for (const s of report.statusJs) {
+    for (const s of report.statusPages) {
       const httpOk = s.statusCode >= 200 && s.statusCode < 300;
       const httpIcon = httpOk ? "✅" : "❌";
-      lines.push(`### ${authLabel(s.source)} — ${httpIcon} HTTP ${s.statusCode}`);
+      lines.push(`### ${s.path}, ${authLabel(s.source)} — ${httpIcon} HTTP ${s.statusCode}`);
       lines.push("");
-      lines.push(`- m2mMid (WiFi-stick S/N): ${s.m2mMid ? `\`${s.m2mMid}\`` : "*(not extracted)*"}`);
+      lines.push(`- WiFi-stick S/N (m2mMid / cover_mid): ${s.wifiStickSn ? `\`${s.wifiStickSn}\`` : "*(not extracted)*"}`);
       lines.push(`- WLAN MAC: ${s.wlanMac ? `\`${s.wlanMac}\`` : "*(not extracted)*"}`);
       lines.push(`- WiFi-module firmware: ${s.wifiFirmware ? `\`${s.wifiFirmware}\`` : "*(not extracted)*"}`);
       lines.push(`- Device-fields source: \`${s.webDataSource}\``);
@@ -627,7 +659,7 @@ export function renderMarkdown(report: DiagnosticReport): string {
   return lines.join("\n");
 }
 
-function authLabel(source: StatusJsSnapshot["source"]): string {
+function authLabel(source: StatusPageSource): string {
   switch (source) {
     case "no-auth":
       return "no auth";
@@ -635,20 +667,22 @@ function authLabel(source: StatusJsSnapshot["source"]): string {
       return "configured auth";
     case "admin-admin-fallback":
       return "admin/admin fallback";
+    case "admin-500005-fallback":
+      return "admin/500005 fallback";
   }
 }
 
-function parseResultLabel(s: StatusJsSnapshot): string {
+function parseResultLabel(s: StatusPageSnapshot): string {
   if (s.parseResult === "ok") return "✅ parsed cleanly";
   if (s.parseResult === "parse-error") return `❌ ${s.parseError ?? "parse failed"}`;
   return "⏭ not attempted (device fields not extracted)";
 }
 
-/** Raw status.js probes get a short status + S/N summary instead of the whole body. */
+/** Raw status page probes get a short status + S/N summary instead of the whole body. */
 function probeTableSummary(p: ProbeResult): string {
-  if (isStatusJsSnapshot(p.responseRaw)) {
+  if (isStatusPageSnapshot(p.responseRaw)) {
     const s = p.responseRaw;
-    const sn = s.m2mMid ? `m2mMid=${s.m2mMid}` : "no m2mMid";
+    const sn = s.wifiStickSn ? `S/N ${s.wifiStickSn}` : "no S/N";
     return `HTTP ${s.statusCode}, ${sn}, fields-via ${s.webDataSource}`;
   }
   return p.responseSummary ?? "";

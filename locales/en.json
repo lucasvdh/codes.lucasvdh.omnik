@@ -41,7 +41,7 @@
         "missing_wifi_sn": "Please provide a numeric WiFi S/N",
         "host_unreachable": "Could not reach the Omnik inverter at this IP address. Make sure the IP address is correct and the inverter is on.",
         "connection_timed_out": "A timeout occurred while connecting to your Omnik inverter.",
-        "unexpected_response": "Received an unexpected response from your Omnik inverter. The app supports the legacy 0x68 protocol on TCP/8899 and the /js/status.js HTTP fallback. Please share your model on GitHub if neither works.",
+        "unexpected_response": "Received an unexpected response from your Omnik inverter. The app supports the legacy 0x68 protocol on TCP/8899 and the HTTP pages /js/status.js and /status.html. Please share your model on GitHub if none of these work.",
         "inverter_asleep": "The WiFi module is responding but no inverter data is available. The inverter is likely asleep. Omnik inverters power down when there is not enough sunlight. Try again when the sun is up and the inverter is producing.",
         "auth_failed": "Authentication failed. Please check the username and password.",
         "adding_device": "Something went wrong while adding the device.\n\nIt might be that the inverter has already been added as a device."
@@ -55,7 +55,7 @@
   },
   "settings": {
     "title": "Diagnostic report",
-    "lead": "Creates a snapshot of one Omnik inverter: its settings, stored state, capability values and the result of probing the binary protocol on TCP port 8899 and the HTTP page /js/status.js. The report stays on your device and is not sent anywhere. Use it when you report a problem.",
+    "lead": "Creates a snapshot of one Omnik inverter: its settings, stored state, capability values and the result of probing the binary protocol on TCP port 8899 and the HTTP pages /js/status.js and /status.html. The report stays on your device and is not sent anywhere. Use it when you report a problem.",
     "tab_paired": "Paired device",
     "tab_ip": "By IP address",
     "generate": "Generate report",
@@ -64,7 +64,7 @@
     "ip_placeholder": "e.g. 192.168.1.42",
     "probe_ip": "Probe IP",
     "probing": "Probing…",
-    "hint_ip": "Use this when pairing fails. /js/status.js is probed without login and with the default admin/admin. The binary protocol on TCP port 8899 can only be probed once the WiFi module S/N is known.",
+    "hint_ip": "Use this when pairing fails. /js/status.js and /status.html are probed without login and with the factory default logins. The binary protocol on TCP port 8899 can only be probed once the WiFi module S/N is known.",
     "output_placeholder": "The report appears here after you generate it.",
     "copy": "Copy to clipboard",
     "footer": "Paste the copied report into a new GitHub issue. The report contains your inverter's local IP address, MAC address and serial number. These are only useful inside your home network. The HTTP password is removed automatically. If you prefer, remove the other identifiers after pasting.",
@@ -89,7 +89,7 @@
     "progress": {
       "arp": "Looking up the MAC address via ARP…",
       "arp_ip": "Looking up the MAC address of __ip__ via ARP…",
-      "probing_http": "Checking TCP port 8899 and reading /js/status.js on __ip__…",
+      "probing_http": "Checking TCP port 8899 and reading /js/status.js and /status.html on __ip__…",
       "probing_tcp": "Probing the binary protocol with S/N __sn__…",
       "skipping_tcp": "Skipping the binary protocol probe: no WiFi module S/N available.",
       "rendering": "All probes done, creating the report…"
