@@ -35,6 +35,10 @@ Offsets follow the InverterMsg format from Woutrrr/Omnik-Data-Logger. A response
 
 Sensors a model doesn't have report `0xFFFF` (UInt16), `0xFFFFFFFF` (UInt32) or `-1` (Int16). The parser turns them into `NaN`; written as-is they would show up as 655.35 kWh.
 
+An offline inverter whose module still answers sends temperature `0xFF2E` (-21.0 °C) with all other live values 0; that temperature becomes `NaN` too.
+
+The module can also send text messages (byte 3 is `0xF0` instead of `0xB0`). The parser skips those in front of the data frame; anything after it is ignored. A message is as long as its length byte (byte 1) plus 14. Both cases come from klaasnicolaas/python-omnikinverter.
+
 A response can arrive in several TCP chunks, so the client collects chunks until the stream is quiet for 500 ms.
 
 ## HTTP, `/js/status.js` on port 80

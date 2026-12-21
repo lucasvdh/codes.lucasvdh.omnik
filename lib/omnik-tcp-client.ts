@@ -9,6 +9,22 @@ import {
 /** Answers this short are an error or acknowledgement, never a data frame. */
 const MIN_FRAME_BYTES = 70;
 
+const FRAME_START = 0x68;
+const TEXT_MESSAGE = 0xf0;
+/** Start, length, separator, type, 2x S/N, checksum and end; the length byte only counts the payload. */
+const FRAME_OVERHEAD_BYTES = 14;
+
+/** 0xFF2E (-21.0 °C) is what an offline inverter sends as temperature. */
+const TEMPERATURE_UNSET = [-1, -210];
+
+function skipTextMessages(data: Buffer): Buffer {
+  let start = 0;
+  while (data[start] === FRAME_START && data[start + 3] === TEXT_MESSAGE) {
+    start += data[start + 1] + FRAME_OVERHEAD_BYTES;
+  }
+  return data.subarray(start);
+}
+
 export interface InverterData {
   inverterName: string;
   currentPower: number;
@@ -50,7 +66,8 @@ export class OmnikProtocol {
   }
 
   /** Offsets and encodings: docs/development/protocol.md. */
-  static parseResponse(data: Buffer): InverterData {
+  static parseResponse(response: Buffer): InverterData {
+    const data = skipTextMessages(response);
     if (data.length < 75) {
       throw new ParseError(`response too short (${data.length} bytes)`);
     }
@@ -77,7 +94,7 @@ export class OmnikProtocol {
     const currentFrequency = rawFreq === 0xffff ? NaN : rawFreq / 100;
     const dailyProduction = rawDaily === 0xffff ? NaN : rawDaily / 100;
     const totalProduction = rawTotal === 0xffffffff ? NaN : rawTotal / 10;
-    const currentTemperature = rawTemp === -1 ? NaN : rawTemp / 10;
+    const currentTemperature = TEMPERATURE_UNSET.includes(rawTemp) ? NaN : rawTemp / 10;
 
     return {
       inverterName,
