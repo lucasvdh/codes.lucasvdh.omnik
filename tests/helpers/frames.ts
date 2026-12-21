@@ -27,3 +27,11 @@ export function buildFrame(values: FrameValues = {}, length = 99): Buffer {
   frame.writeUInt32BE(values.totalRaw ?? 123456, 71);
   return frame;
 }
+
+/** Message type 0xF0: plain text the module can send next to the data frame. */
+export function buildTextMessage(text: string): Buffer {
+  const serial = [0x01, 0x00, 0x00, 0x60];
+  const body = Buffer.from([text.length, 0x41, 0xf0, ...serial, ...serial, ...Buffer.from(text, "ascii")]);
+  const checksum = body.reduce((sum, byte) => sum + byte, 0) & 0xff;
+  return Buffer.from([0x68, ...body, checksum, 0x16]);
+}

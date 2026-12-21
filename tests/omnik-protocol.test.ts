@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ParseError } from "../lib/errors";
 import { OmnikProtocol } from "../lib/omnik-tcp-client";
-import { buildFrame } from "./helpers/frames";
+import { buildFrame, buildTextMessage } from "./helpers/frames";
 
 describe("OmnikProtocol.buildRequest", () => {
   it("builds the 16-byte frame with the S/N twice, little-endian, and a checksum", () => {
@@ -60,6 +60,28 @@ describe("OmnikProtocol.parseResponse", () => {
     assert.ok(Number.isNaN(data.dailyProduction));
     assert.ok(Number.isNaN(data.totalProduction));
     assert.ok(Number.isNaN(data.currentTemperature));
+  });
+
+  it("drops the -21.0 °C placeholder an offline inverter sends", () => {
+    const data = OmnikProtocol.parseResponse(
+      buildFrame({ temperatureRaw: -210, voltagesRaw: [0, 0, 0], frequencyRaw: 0, powers: [0, 0, 0] }),
+    );
+    assert.ok(Number.isNaN(data.currentTemperature));
+    assert.equal(data.currentPower, 0);
+    assert.equal(data.totalProduction, 12345.6);
+  });
+
+  it("keeps real temperatures below zero", () => {
+    assert.equal(OmnikProtocol.parseResponse(buildFrame({ temperatureRaw: -52 })).currentTemperature, -5.2);
+  });
+
+  it("skips text messages in front of the data frame", () => {
+    const data = OmnikProtocol.parseResponse(Buffer.concat([buildTextMessage("DATA SEND IS OK\r\n"), buildFrame()]));
+    assert.deepEqual(data, OmnikProtocol.parseResponse(buildFrame()));
+  });
+
+  it("does not read a long text message as meter values", () => {
+    assert.throws(() => OmnikProtocol.parseResponse(buildTextMessage("x".repeat(100))), ParseError);
   });
 
   it("throws ParseError on a frame shorter than 75 bytes", () => {
