@@ -54,6 +54,14 @@ describe("inspectStatusPage", () => {
     assert.ok(snapshot.bodyPreview.includes("other firmware"));
   });
 
+  it("reports the readings from status.json and hides Wi-Fi details", () => {
+    const body = '{"g_ver":"VER:ME-111001","sta_ssid":"MyHomeWifi","i_pow_n":1225,"i_eday":"10.90","i_eall":"8674.0"}';
+    const snapshot = inspectStatusPage("/status.json?CMD=inv_query", "no-auth", respond(body));
+    assert.equal(snapshot.webDataSource, "i_*");
+    assert.deepEqual(snapshot.parsed, { currentPower: 1225, dailyProduction: 10.9, totalProduction: 8674 });
+    assert.ok(!snapshot.bodyPreview.includes("MyHomeWifi"));
+  });
+
   it("still reads status.js", () => {
     const body = 'var m2mMid ="1600000001";var webData="NLDN0000000000000,a,b,omnik3000tl,3000,1520,1234,98765,,2";';
     const snapshot = inspectStatusPage("/js/status.js", "no-auth", respond(body));

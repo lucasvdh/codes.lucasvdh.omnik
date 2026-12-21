@@ -33,6 +33,14 @@ export class ParseError extends Error {
   }
 }
 
+/** The readings are fine, but the page doesn't say which WiFi module it is; the user can enter the S/N. */
+export class MissingWifiSnError extends ParseError {
+  constructor() {
+    super("status page has no WiFi module S/N");
+    this.name = "MissingWifiSnError";
+  }
+}
+
 /**
  * The WiFi module responds but no inverter reports to it, usually because the inverter shut
  * down for lack of DC voltage (night, dawn, heavy cloud). Not a firmware problem.

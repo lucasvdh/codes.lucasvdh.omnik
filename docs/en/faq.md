@@ -26,7 +26,7 @@ Your device is in HTTP mode and the inverter's web interface doesn't expose thos
 The inverter's web interface is password-protected. The app shows a screen for username and password - both pre-filled with the factory default `admin` / `admin` (for the NS series it's `admin` / `500005`). If the defaults don't work the credentials have been changed at some point; you'll need to find them or factory-reset the WiFi module.
 
 ### "Unexpected response from your Omnik inverter"
-The web interface is reachable but neither `/js/status.js` nor `/status.html` has a usable payload. The app sends you to the manual S/N entry screen - type the WiFi module S/N from the sticker (on the external stick if you have one, otherwise on the inverter itself). The app then tries TCP, which often works for older firmware.
+The web interface is reachable but none of its status pages (`/js/status.js`, `/status.html`, `/status.json`) has a usable payload. The app sends you to the manual S/N entry screen - type the WiFi module S/N from the sticker (on the external stick if you have one, otherwise on the inverter itself). The app then tries TCP, which often works for older firmware.
 
 ### Auto-detect found a wrong S/N
 Open *Device settings*, edit the *WiFi module S/N* field, save. The polling resumes immediately with the new value.

@@ -82,7 +82,24 @@ Some modules answer `/js/status.js` with a 404 or a blank page and have separate
 
 - Source: the Omnik2500tl fixture in klaasnicolaas/python-omnikinverter and the script in #30. Not yet verified on a module of our own users, in particular that `cover_mid` is the S/N on the sticker.
 - At night the module is normally off together with the inverter, so the page is unreachable. An empty `webdata_now_p` is treated as asleep too, as a precaution; it has not been seen in practice.
-- Not supported: `/status.json?CMD=inv_query` (seen on an omnik2000tl2, same Python library) and `inverter.cgi` (newer Solis sticks).
+
+## HTTP, `/status.json?CMD=inv_query` on port 80
+
+Tried last, when both other pages are unusable. Seen on an omnik2000tl2 (fixture in the same Python library), not yet on a module of our own users.
+
+| Key | Field |
+| --- | --- |
+| `i_sn` | inverter S/N, can be empty |
+| `i_ver_m`, `i_ver_s` | master and slave firmware |
+| `i_modle` | model (spelled like this) |
+| `i_pow_n` | current AC power (W) |
+| `i_eday`, `i_eall` | energy today and lifetime, kWh (not scaled) |
+| `g_ver` | WiFi firmware |
+
+- There is no WiFi module S/N on this page, so pairing asks the user for it. With a manual S/N the app tries TCP first and then the status pages.
+- `i_eday` and `i_eall` can both be `0.0` while the inverter is producing. Equal values are ignored.
+
+Not supported: `inverter.cgi` (newer Solis sticks), and old modules that only have `home.html` or `home.asp` when TCP doesn't work either.
 
 ## Discovery
 

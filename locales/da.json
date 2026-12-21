@@ -16,7 +16,7 @@
       "ip_address": "IP-adresse",
       "ip_hint": "Indtast IP-adressen på WiFi-modulet på din Omnik inverter. Appen registrerer resten automatisk.",
       "auth_title": "Godkendelse påkrævet",
-      "auth_explainer": "Inverterens webgrænseflade kræver godkendelse. Standardlegitimationen er normalt admin / admin, medmindre din installatør har ændret dem.",
+      "auth_explainer": "Inverterens webgrænseflade kræver godkendelse. Standardlegitimationen er normalt admin / admin (NS-serien: admin / 500005), medmindre din installatør har ændret dem.",
       "auth_user": "Brugernavn",
       "auth_password": "Adgangskode",
       "auth_submit": "Fortsæt",
@@ -41,7 +41,7 @@
         "missing_wifi_sn": "Angiv et numerisk WiFi S/N",
         "host_unreachable": "Kunne ikke nå Omnik-inverteren på denne IP-adresse. Sørg for, at IP-adressen er korrekt, og inverteren er tændt.",
         "connection_timed_out": "Der opstod en timeout, mens der blev oprettet forbindelse til din Omnik-inverter.",
-        "unexpected_response": "Modtog et uventet svar fra din Omnik-inverter. Appen understøtter det ældre 0x68-protokol på TCP/8899 og HTTP-siderne /js/status.js og /status.html. Del gerne din model på GitHub, hvis intet af dette virker.",
+        "unexpected_response": "Modtog et uventet svar fra din Omnik-inverter. Appen understøtter det ældre 0x68-protokol på TCP/8899 og HTTP-siderne /js/status.js, /status.html og /status.json. Del gerne din model på GitHub, hvis intet af dette virker.",
         "inverter_asleep": "WiFi-modulet svarer, men der er ingen inverterdata til rådighed. Inverteren er sandsynligvis i dvale. Omnik-invertere slukker ved utilstrækkeligt sollys. Prøv igen, når solen er oppe og inverteren producerer.",
         "auth_failed": "Godkendelse mislykkedes. Tjek brugernavn og adgangskode.",
         "adding_device": "Noget gik galt under tilføjelse af enheden.\n\nDet kan være, at inverteren allerede er tilføjet som en enhed."
@@ -55,7 +55,7 @@
   },
   "settings": {
     "title": "Diagnoserapport",
-    "lead": "Laver et øjebliksbillede af én Omnik-inverter: indstillinger, gemt tilstand, værdier for funktionerne og resultatet af test af den binære protokol på TCP-port 8899 og HTTP-siderne /js/status.js og /status.html. Rapporten bliver på din enhed og sendes ingen steder hen. Brug den, når du rapporterer et problem.",
+    "lead": "Laver et øjebliksbillede af én Omnik-inverter: indstillinger, gemt tilstand, værdier for funktionerne og resultatet af test af den binære protokol på TCP-port 8899 og HTTP-siderne /js/status.js, /status.html og /status.json. Rapporten bliver på din enhed og sendes ingen steder hen. Brug den, når du rapporterer et problem.",
     "tab_paired": "Parret enhed",
     "tab_ip": "Via IP-adresse",
     "generate": "Lav rapport",
@@ -64,7 +64,7 @@
     "ip_placeholder": "f.eks. 192.168.1.42",
     "probe_ip": "Test IP",
     "probing": "Tester…",
-    "hint_ip": "Brug dette, når parringen mislykkes. /js/status.js og /status.html testes uden login og med fabrikkens standardlogin. Den binære protokol på TCP-port 8899 kan først testes, når WiFi-modulets S/N er kendt.",
+    "hint_ip": "Brug dette, når parringen mislykkes. /js/status.js, /status.html og /status.json testes uden login og med fabrikkens standardlogin. Den binære protokol på TCP-port 8899 kan først testes, når WiFi-modulets S/N er kendt.",
     "output_placeholder": "Rapporten vises her, når du har lavet den.",
     "copy": "Kopiér til udklipsholder",
     "footer": "Indsæt den kopierede rapport i en ny GitHub-sag. Rapporten indeholder inverterens lokale IP-adresse, MAC-adresse og serienummer. De kan kun bruges inden for dit hjemmenetværk. HTTP-adgangskoden fjernes automatisk. Hvis du foretrækker det, kan du fjerne de andre oplysninger, efter du har indsat teksten.",
@@ -89,7 +89,7 @@
     "progress": {
       "arp": "Slår MAC-adressen op via ARP…",
       "arp_ip": "Slår MAC-adressen for __ip__ op via ARP…",
-      "probing_http": "Kontrollerer TCP-port 8899 og læser /js/status.js og /status.html på __ip__…",
+      "probing_http": "Kontrollerer TCP-port 8899 og læser /js/status.js, /status.html og /status.json på __ip__…",
       "probing_tcp": "Tester den binære protokol med S/N __sn__…",
       "skipping_tcp": "Test af den binære protokol sprunget over: intet S/N for WiFi-modulet tilgængeligt.",
       "rendering": "Alle tests færdige, laver rapporten…"

@@ -15,7 +15,7 @@ Keep both in sync when a rule changes.
 - **Supported languages:** `en, nl, de, fr, it, sv, no, es, da, pl`. Every user-facing string exists in all of them.
 - **Community topic:** https://community.homey.app/t/94499 (`homeyCommunityTopicId` in the manifest).
 - **Store pages:** https://homey.app/a/codes.lucasvdh.omnik (live), https://homey.app/a/codes.lucasvdh.omnik/test (test).
-- **External API / protocol:** the WiFi module's binary protocol on TCP/8899 (`lib/omnik-tcp-client.ts`), with `/js/status.js` (or `/status.html`, `lib/status-html.ts`) over HTTP/80 as fallback and for pairing (`lib/omnik-http-client.ts`). Background: `docs/en/protocols.md`.
+- **External API / protocol:** the WiFi module's binary protocol on TCP/8899 (`lib/omnik-tcp-client.ts`), with `/js/status.js` (or `/status.html`, `lib/status-html.ts`, or `/status.json`, `lib/status-json.ts`) over HTTP/80 as fallback and for pairing (`lib/omnik-http-client.ts`). Background: `docs/en/protocols.md`.
 - **Docs:** `docs/en/` and `docs/nl/` are the user-facing GitBook (homey-omnik.gitbook.io). The other files in `docs/` are contributor and agent docs.
 
 App-specific traps (keep this list current):
