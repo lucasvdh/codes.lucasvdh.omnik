@@ -16,7 +16,7 @@
       "ip_address": "Adres IP",
       "ip_hint": "Wprowadź adres IP modułu WiFi swojego inwertera Omnik. Aplikacja wykryje resztę automatycznie.",
       "auth_title": "Wymagane uwierzytelnienie",
-      "auth_explainer": "Interfejs internetowy inwertera wymaga uwierzytelnienia. Domyślne dane logowania to zwykle admin / admin, chyba że instalator je zmienił.",
+      "auth_explainer": "Interfejs internetowy inwertera wymaga uwierzytelnienia. Domyślne dane logowania to zwykle admin / admin (seria NS: admin / 500005), chyba że instalator je zmienił.",
       "auth_user": "Nazwa użytkownika",
       "auth_password": "Hasło",
       "auth_submit": "Kontynuuj",
@@ -41,7 +41,7 @@
         "missing_wifi_sn": "Podaj numeryczny numer WiFi S/N",
         "host_unreachable": "Nie można połączyć się z inwerterem Omnik pod tym adresem IP. Upewnij się, że adres IP jest poprawny i inwerter jest włączony.",
         "connection_timed_out": "Podczas próby połączenia z inwerterem Omnik wystąpił limit czasu.",
-        "unexpected_response": "Otrzymano nieoczekiwana odpowiedź od inwertera Omnik. Aplikacja obsługuje starszy protokół 0x68 na TCP/8899 oraz strony HTTP /js/status.js i /status.html. Podziel się swoim modelem na GitHub, jeśli żaden nie działa.",
+        "unexpected_response": "Otrzymano nieoczekiwana odpowiedź od inwertera Omnik. Aplikacja obsługuje starszy protokół 0x68 na TCP/8899 oraz strony HTTP /js/status.js, /status.html i /status.json. Podziel się swoim modelem na GitHub, jeśli żaden nie działa.",
         "inverter_asleep": "Moduł WiFi odpowiada, ale brak dostępnych danych falownika. Falownik prawdopodobnie jest uśpiony. Falowniki Omnik wyłączają się przy niewystarczającym świetle słonecznym. Spróbuj ponownie, gdy wzejdzie słońce i falownik zacznie produkować.",
         "auth_failed": "Uwierzytelnianie nie powiodło się. Sprawdź nazwę użytkownika i hasło.",
         "adding_device": "Coś poszło nie tak podczas dodawania urządzenia.\n\nMoże to oznaczać, że inwerter został już dodany jako urządzenie."
@@ -55,7 +55,7 @@
   },
   "settings": {
     "title": "Raport diagnostyczny",
-    "lead": "Tworzy migawkę jednego falownika Omnik: jego ustawienia, zapisany stan, wartości funkcji oraz wynik testów protokołu binarnego na porcie TCP 8899 i stron HTTP /js/status.js i /status.html. Raport zostaje na twoim urządzeniu i nie jest nigdzie wysyłany. Użyj go, gdy zgłaszasz problem.",
+    "lead": "Tworzy migawkę jednego falownika Omnik: jego ustawienia, zapisany stan, wartości funkcji oraz wynik testów protokołu binarnego na porcie TCP 8899 i stron HTTP /js/status.js, /status.html i /status.json. Raport zostaje na twoim urządzeniu i nie jest nigdzie wysyłany. Użyj go, gdy zgłaszasz problem.",
     "tab_paired": "Sparowane urządzenie",
     "tab_ip": "Według adresu IP",
     "generate": "Utwórz raport",
@@ -64,7 +64,7 @@
     "ip_placeholder": "np. 192.168.1.42",
     "probe_ip": "Testuj IP",
     "probing": "Testowanie…",
-    "hint_ip": "Użyj tej opcji, gdy parowanie się nie udaje. /js/status.js i /status.html są testowane bez logowania i z domyślnymi fabrycznymi danymi logowania. Protokół binarny na porcie TCP 8899 można przetestować dopiero, gdy znany jest numer S/N modułu WiFi.",
+    "hint_ip": "Użyj tej opcji, gdy parowanie się nie udaje. /js/status.js, /status.html i /status.json są testowane bez logowania i z domyślnymi fabrycznymi danymi logowania. Protokół binarny na porcie TCP 8899 można przetestować dopiero, gdy znany jest numer S/N modułu WiFi.",
     "output_placeholder": "Raport pojawi się tutaj po jego utworzeniu.",
     "copy": "Kopiuj do schowka",
     "footer": "Wklej skopiowany raport do nowego zgłoszenia na GitHubie. Raport zawiera lokalny adres IP, adres MAC i numer seryjny falownika. Są one przydatne tylko w twojej sieci domowej. Hasło HTTP jest usuwane automatycznie. Jeśli wolisz, usuń pozostałe identyfikatory po wklejeniu.",
@@ -89,7 +89,7 @@
     "progress": {
       "arp": "Wyszukiwanie adresu MAC przez ARP…",
       "arp_ip": "Wyszukiwanie adresu MAC dla __ip__ przez ARP…",
-      "probing_http": "Sprawdzanie portu TCP 8899 i odczyt /js/status.js i /status.html na __ip__…",
+      "probing_http": "Sprawdzanie portu TCP 8899 i odczyt /js/status.js, /status.html i /status.json na __ip__…",
       "probing_tcp": "Testowanie protokołu binarnego z S/N __sn__…",
       "skipping_tcp": "Pominięto test protokołu binarnego: brak numeru S/N modułu WiFi.",
       "rendering": "Wszystkie testy zakończone, tworzenie raportu…"

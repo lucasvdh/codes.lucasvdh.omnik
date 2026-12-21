@@ -1,17 +1,17 @@
 import Homey from "homey";
 import type DiscoveryResultMAC from "homey/lib/DiscoveryResultMAC";
 import type PairSession from "homey/lib/PairSession";
+import { discoverInverter } from "../../lib/discover-inverter";
 import {
   HostUnreachableError,
   InverterAsleepError,
+  MissingWifiSnError,
   ParseError,
   TimeoutError,
   UnauthorizedError,
   UnexpectedResponseError,
-  describeError,
 } from "../../lib/errors";
-import { OmnikHttpApi, type DiscoveryInfo, type HttpAuth } from "../../lib/omnik-http-client";
-import { OmnikLocalApi } from "../../lib/omnik-tcp-client";
+import type { DiscoveryInfo, HttpAuth } from "../../lib/omnik-http-client";
 import { followsModuleAddress, normalizeMac } from "../../lib/mac";
 import type { Device, DeviceProtocol } from "../../lib/types";
 import { normalizeIpv4, parseWifiSn } from "../../lib/validation";
@@ -196,7 +196,12 @@ class OmnikLocal extends Homey.Driver {
       if (state.probing) return;
       state.probing = true;
       try {
-        const result = await this.discoverInverter(state.ip, state.auth, state.manualSn);
+        const result = await discoverInverter({
+          ip: state.ip,
+          auth: state.auth ?? undefined,
+          manualSn: state.manualSn ?? undefined,
+          log: (message) => this.log(message),
+        });
         state.discovery = result.discovery;
         state.protocol = result.protocol;
         await session.showView("confirm");
@@ -207,6 +212,12 @@ class OmnikLocal extends Homey.Driver {
           } else {
             await session.showView("auth_required");
           }
+          return;
+        }
+
+        // Not a failure: the screen explains where to find the S/N.
+        if (error instanceof MissingWifiSnError) {
+          await session.showView("manual_entry");
           return;
         }
 
@@ -276,55 +287,6 @@ class OmnikLocal extends Homey.Driver {
     session.setHandler("add_device_error", async (error: string) => {
       await this.flashError(session, error);
     });
-  }
-
-  /** A manual S/N goes straight to TCP; otherwise status.js gives the S/N and TCP is preferred. */
-  private async discoverInverter(
-    ip: string,
-    auth: HttpAuth | null,
-    manualSn: number | null
-  ): Promise<{ discovery: DiscoveryInfo; protocol: DeviceProtocol }> {
-    if (manualSn !== null) {
-      const tcpApi = new OmnikLocalApi({ address: ip, wifiSn: manualSn });
-      const tcpData = await tcpApi.getData();
-      return {
-        discovery: {
-          inverterName: tcpData.inverterName,
-          model: "",
-          wifiStickSn: String(manualSn),
-          masterFirmware: "",
-          slaveFirmware: "",
-          data: tcpData,
-        },
-        protocol: "tcp",
-      };
-    }
-
-    const httpApi = new OmnikHttpApi({ address: ip, auth: auth ?? undefined });
-    const discovery = await httpApi.discover();
-
-    // The S/N becomes the device id (a number), so it must be numeric.
-    if (!/^\d+$/.test(discovery.wifiStickSn)) {
-      throw new ParseError(`WiFi module S/N "${discovery.wifiStickSn}" is not numeric`);
-    }
-
-    // S/Ns above 32 bits (some 604/646 modules) can't be sent over TCP; those stay on HTTP.
-    const wifiSn = parseWifiSn(discovery.wifiStickSn);
-    if (wifiSn !== null) {
-      try {
-        const tcpApi = new OmnikLocalApi({ address: ip, wifiSn });
-        const tcpData = await tcpApi.getData();
-        // TCP also delivers voltage, frequency and temperature.
-        return {
-          discovery: { ...discovery, data: tcpData },
-          protocol: "tcp",
-        };
-      } catch (err) {
-        this.log(`[pair] TCP probe failed (${describeError(err)}); using HTTP protocol`);
-      }
-    }
-
-    return { discovery, protocol: "http" };
   }
 
   private async flashError(session: PairSession, message: string, returnTo = "pair"): Promise<void> {

@@ -16,7 +16,7 @@
       "ip_address": "Indirizzo IP",
       "ip_hint": "Inserisci l'indirizzo IP del modulo WiFi del tuo inverter Omnik. L'app rileverà automaticamente il resto.",
       "auth_title": "Autenticazione richiesta",
-      "auth_explainer": "L'interfaccia web dell'inverter richiede l'autenticazione. Le credenziali predefinite sono solitamente admin / admin, a meno che l'installatore non le abbia modificate.",
+      "auth_explainer": "L'interfaccia web dell'inverter richiede l'autenticazione. Le credenziali predefinite sono solitamente admin / admin (serie NS: admin / 500005), a meno che l'installatore non le abbia modificate.",
       "auth_user": "Nome utente",
       "auth_password": "Password",
       "auth_submit": "Continua",
@@ -41,7 +41,7 @@
         "missing_wifi_sn": "Fornisci un S/N WiFi numerico",
         "host_unreachable": "Impossibile raggiungere l'inverter Omnik all'indirizzo IP indicato. Assicurati che l'indirizzo IP sia corretto e l'inverter sia acceso.",
         "connection_timed_out": "Timeout durante la connessione al tuo inverter Omnik.",
-        "unexpected_response": "Risposta inattesa dal tuo inverter Omnik. L'app supporta il protocollo legacy 0x68 su TCP/8899 e le pagine HTTP /js/status.js e /status.html. Condividi il tuo modello su GitHub se niente di tutto questo funziona.",
+        "unexpected_response": "Risposta inattesa dal tuo inverter Omnik. L'app supporta il protocollo legacy 0x68 su TCP/8899 e le pagine HTTP /js/status.js, /status.html e /status.json. Condividi il tuo modello su GitHub se niente di tutto questo funziona.",
         "inverter_asleep": "Il modulo WiFi risponde ma non sono disponibili dati dell'inverter. L'inverter è probabilmente in stand-by. Gli inverter Omnik si spengono quando la luce solare è insufficiente. Riprova quando il sole sarà alto e l'inverter starà producendo.",
         "auth_failed": "Autenticazione fallita. Verifica il nome utente e la password.",
         "adding_device": "Qualcosa è andato storto durante l'aggiunta del dispositivo.\n\nPotrebbe essere che l'inverter sia già stato aggiunto come dispositivo."
@@ -55,7 +55,7 @@
   },
   "settings": {
     "title": "Rapporto diagnostico",
-    "lead": "Crea un'istantanea di un inverter Omnik: impostazioni, stato salvato, valori delle capability e il risultato dei test del protocollo binario sulla porta TCP 8899 e delle pagine HTTP /js/status.js e /status.html. Il rapporto resta sul tuo dispositivo e non viene inviato da nessuna parte. Usalo quando segnali un problema.",
+    "lead": "Crea un'istantanea di un inverter Omnik: impostazioni, stato salvato, valori delle capability e il risultato dei test del protocollo binario sulla porta TCP 8899 e delle pagine HTTP /js/status.js, /status.html e /status.json. Il rapporto resta sul tuo dispositivo e non viene inviato da nessuna parte. Usalo quando segnali un problema.",
     "tab_paired": "Dispositivo associato",
     "tab_ip": "Tramite indirizzo IP",
     "generate": "Crea rapporto",
@@ -64,7 +64,7 @@
     "ip_placeholder": "es. 192.168.1.42",
     "probe_ip": "Testa IP",
     "probing": "Test in corso…",
-    "hint_ip": "Usa questa opzione quando l'associazione non riesce. /js/status.js e /status.html vengono testati senza login e con le credenziali predefinite di fabbrica. Il protocollo binario sulla porta TCP 8899 può essere testato solo quando è noto il S/N del modulo WiFi.",
+    "hint_ip": "Usa questa opzione quando l'associazione non riesce. /js/status.js, /status.html e /status.json vengono testati senza login e con le credenziali predefinite di fabbrica. Il protocollo binario sulla porta TCP 8899 può essere testato solo quando è noto il S/N del modulo WiFi.",
     "output_placeholder": "Il rapporto appare qui dopo averlo creato.",
     "copy": "Copia negli appunti",
     "footer": "Incolla il rapporto copiato in una nuova issue su GitHub. Il rapporto contiene l'indirizzo IP locale, l'indirizzo MAC e il numero di serie del tuo inverter. Sono utili solo all'interno della tua rete domestica. La password HTTP viene rimossa automaticamente. Se preferisci, rimuovi gli altri identificativi dopo averlo incollato.",
@@ -89,7 +89,7 @@
     "progress": {
       "arp": "Ricerca dell'indirizzo MAC tramite ARP…",
       "arp_ip": "Ricerca dell'indirizzo MAC di __ip__ tramite ARP…",
-      "probing_http": "Verifica della porta TCP 8899 e lettura di /js/status.js e /status.html su __ip__…",
+      "probing_http": "Verifica della porta TCP 8899 e lettura di /js/status.js, /status.html e /status.json su __ip__…",
       "probing_tcp": "Test del protocollo binario con S/N __sn__…",
       "skipping_tcp": "Test del protocollo binario saltato: nessun S/N del modulo WiFi disponibile.",
       "rendering": "Tutti i test completati, creazione del rapporto…"

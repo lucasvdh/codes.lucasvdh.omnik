@@ -4,6 +4,7 @@ import type HomeyDevice from "homey/lib/Device";
 import { OmnikHttpApi } from "./omnik-http-client";
 import { OmnikLocalApi, OmnikProtocol, type InverterData } from "./omnik-tcp-client";
 import { STATUS_HTML_PATH, parseStatusHtml, readPageVar } from "./status-html";
+import { STATUS_JSON_PATH, parseStatusJson } from "./status-json";
 
 const SECRET_SETTINGS_KEYS = new Set<string>(["http_user", "http_password"]);
 
@@ -13,6 +14,9 @@ const SECRET_STATUS_VAR = /ssid|key|psk|pass|pwd|wan/i;
 export function redactStatusPage(body: string): string {
   return body
     .replace(/(var\s+(\w+)\s*=\s*)("[^"]*"|'[^']*')/g, (match, prefix: string, name: string) =>
+      SECRET_STATUS_VAR.test(name) ? `${prefix}"<redacted>"` : match,
+    )
+    .replace(/("(\w+)"\s*:\s*)"[^"]*"/g, (match, prefix: string, name: string) =>
       SECRET_STATUS_VAR.test(name) ? `${prefix}"<redacted>"` : match,
     )
     .replace(/<input\b[^>]*>/gi, (tag) => tag.replace(/(\svalue\s*=\s*)("[^"]*"|'[^']*'|[^\s>]+)/gi, '$1"<redacted>"'));
@@ -30,7 +34,7 @@ export interface ProbeResult {
   responseRaw?: unknown;
 }
 
-type StatusPagePath = "/js/status.js" | typeof STATUS_HTML_PATH;
+type StatusPagePath = "/js/status.js" | typeof STATUS_HTML_PATH | typeof STATUS_JSON_PATH;
 type StatusPageSource = "no-auth" | "configured-auth" | "admin-admin-fallback" | "admin-500005-fallback";
 
 export interface StatusPageSnapshot {
@@ -43,7 +47,7 @@ export interface StatusPageSnapshot {
   wifiStickSn?: string;
   wlanMac?: string;
   wifiFirmware?: string;
-  webDataSource: "webData" | "myDeviceArray[0]" | "webdata_*" | "none";
+  webDataSource: "webData" | "myDeviceArray[0]" | "webdata_*" | "i_*" | "none";
   deviceFields?: string[];
   parseResult: "ok" | "parse-error" | "not-attempted";
   parseError?: string;
@@ -239,6 +243,7 @@ async function runAllProbes(opts: {
       { source: "admin-500005-fallback", auth: { user: "admin", password: "500005" } },
     ]);
   }
+  await capture(STATUS_JSON_PATH, logins);
   const phase1 = [await reachability, ...pageProbes];
 
   const statusPages = pageProbes
@@ -322,9 +327,7 @@ export function inspectStatusPage(
     bodyLength: res.body.length,
     bodyPreview: previewStatusPage(path, res.body),
   };
-  return path === STATUS_HTML_PATH
-    ? { ...base, ...inspectStatusHtml(res.body) }
-    : { ...base, ...inspectStatusJs(res.body) };
+  return { ...base, ...INSPECTORS[path](res.body) };
 }
 
 type PageFindings = Omit<
@@ -337,6 +340,18 @@ function previewStatusPage(path: StatusPagePath, body: string): string {
   const redacted = redactStatusPage(body);
   const firstVar = path === STATUS_HTML_PATH ? redacted.search(/var\s+(webdata|cover)_/) : -1;
   return truncate(firstVar > 0 ? `…${redacted.slice(firstVar)}` : redacted, RAW_BODY_PREVIEW_LENGTH);
+}
+
+const INSPECTORS: Record<StatusPagePath, (body: string) => PageFindings> = {
+  "/js/status.js": inspectStatusJs,
+  [STATUS_HTML_PATH]: inspectStatusHtml,
+  [STATUS_JSON_PATH]: inspectStatusJson,
+};
+
+function inspectStatusJson(body: string): PageFindings {
+  const wifiFirmware = body.match(/"g_ver"\s*:\s*"([^"]*)"/)?.[1];
+  if (!body.includes('"i_pow_n"')) return { wifiFirmware, webDataSource: "none", parseResult: "not-attempted" };
+  return { wifiFirmware, webDataSource: "i_*", ...tryParse(() => parseStatusJson(body).data) };
 }
 
 function inspectStatusHtml(body: string): PageFindings {
@@ -597,7 +612,7 @@ export function renderMarkdown(report: DiagnosticReport): string {
     lines.push("## Status page inspection");
     lines.push("");
     lines.push(
-      "Raw HTTP captures of the module's status pages: /js/status.js and /status.html. This is the primary data point for diagnosing unknown firmware variants — see the body preview below if parsing failed.",
+      "Raw HTTP captures of the module's status pages: /js/status.js, /status.html and /status.json. This is the primary data point for diagnosing unknown firmware variants — see the body preview below if parsing failed.",
     );
     lines.push("");
     for (const s of report.statusPages) {

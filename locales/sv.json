@@ -16,7 +16,7 @@
       "ip_address": "IP-adress",
       "ip_hint": "Ange IP-adressen till WiFi-modulen på din Omnik växelriktare. Appen identifierar resten automatiskt.",
       "auth_title": "Autentisering krävs",
-      "auth_explainer": "Växelriktarens webbgränssnitt kräver autentisering. Standarduppgifterna är vanligtvis admin / admin, om inte din installatör har ändrat dem.",
+      "auth_explainer": "Växelriktarens webbgränssnitt kräver autentisering. Standarduppgifterna är vanligtvis admin / admin (NS-serien: admin / 500005), om inte din installatör har ändrat dem.",
       "auth_user": "Användarnamn",
       "auth_password": "Lösenord",
       "auth_submit": "Fortsätt",
@@ -41,7 +41,7 @@
         "missing_wifi_sn": "Ange ett numeriskt WiFi S/N",
         "host_unreachable": "Kunde inte nå Omnik växelriktaren på denna IP-adress. Se till att IP-adressen är korrekt och att växelriktaren är på.",
         "connection_timed_out": "Ett timeout-fel uppstod när du anslöt till din Omnik växelriktare.",
-        "unexpected_response": "Oväntat svar från din Omnik växelriktare. Appen stöder det äldre 0x68-protokollet på TCP/8899 och HTTP-sidorna /js/status.js och /status.html. Dela din modell på GitHub om inget av detta fungerar.",
+        "unexpected_response": "Oväntat svar från din Omnik växelriktare. Appen stöder det äldre 0x68-protokollet på TCP/8899 och HTTP-sidorna /js/status.js, /status.html och /status.json. Dela din modell på GitHub om inget av detta fungerar.",
         "inverter_asleep": "WiFi-modulen svarar men det finns inga växelriktardata. Växelriktaren är troligen i viloläge. Omnik-växelriktare stänger av sig vid otillräckligt solljus. Försök igen när solen är uppe och växelriktaren producerar.",
         "auth_failed": "Autentisering misslyckades. Kontrollera användarnamn och lösenord.",
         "adding_device": "Något gick fel när enheten skulle läggas till.\n\nDet kan vara så att växelriktaren redan har lagts till som en enhet."
@@ -55,7 +55,7 @@
   },
   "settings": {
     "title": "Diagnosrapport",
-    "lead": "Skapar en ögonblicksbild av en Omnik-växelriktare: inställningar, sparat tillstånd, värden för funktionerna och resultatet av tester av det binära protokollet på TCP-port 8899 och HTTP-sidorna /js/status.js och /status.html. Rapporten stannar på din enhet och skickas ingenstans. Använd den när du rapporterar ett problem.",
+    "lead": "Skapar en ögonblicksbild av en Omnik-växelriktare: inställningar, sparat tillstånd, värden för funktionerna och resultatet av tester av det binära protokollet på TCP-port 8899 och HTTP-sidorna /js/status.js, /status.html och /status.json. Rapporten stannar på din enhet och skickas ingenstans. Använd den när du rapporterar ett problem.",
     "tab_paired": "Parkopplad enhet",
     "tab_ip": "Via IP-adress",
     "generate": "Skapa rapport",
@@ -64,7 +64,7 @@
     "ip_placeholder": "t.ex. 192.168.1.42",
     "probe_ip": "Testa IP",
     "probing": "Testar…",
-    "hint_ip": "Använd detta när parkopplingen misslyckas. /js/status.js och /status.html testas utan inloggning och med fabrikens standardinloggningar. Det binära protokollet på TCP-port 8899 kan bara testas när WiFi-modulens S/N är känt.",
+    "hint_ip": "Använd detta när parkopplingen misslyckas. /js/status.js, /status.html och /status.json testas utan inloggning och med fabrikens standardinloggningar. Det binära protokollet på TCP-port 8899 kan bara testas när WiFi-modulens S/N är känt.",
     "output_placeholder": "Rapporten visas här när du har skapat den.",
     "copy": "Kopiera till urklipp",
     "footer": "Klistra in den kopierade rapporten i ett nytt GitHub-ärende. Rapporten innehåller växelriktarens lokala IP-adress, MAC-adress och serienummer. De är bara användbara inom ditt hemnätverk. HTTP-lösenordet tas bort automatiskt. Om du vill kan du ta bort övriga uppgifter efter att du klistrat in.",
@@ -89,7 +89,7 @@
     "progress": {
       "arp": "Söker MAC-adress via ARP…",
       "arp_ip": "Söker MAC-adressen för __ip__ via ARP…",
-      "probing_http": "Kontrollerar TCP-port 8899 och läser /js/status.js och /status.html på __ip__…",
+      "probing_http": "Kontrollerar TCP-port 8899 och läser /js/status.js, /status.html och /status.json på __ip__…",
       "probing_tcp": "Testar det binära protokollet med S/N __sn__…",
       "skipping_tcp": "Test av det binära protokollet hoppades över: inget S/N för WiFi-modulen tillgängligt.",
       "rendering": "Alla tester klara, skapar rapporten…"

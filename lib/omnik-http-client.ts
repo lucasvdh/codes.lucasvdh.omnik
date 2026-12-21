@@ -1,6 +1,7 @@
 import http from "node:http";
 import {
   InverterAsleepError,
+  MissingWifiSnError,
   ParseError,
   TimeoutError,
   UnauthorizedError,
@@ -9,6 +10,7 @@ import {
 } from "./errors";
 import type { InverterData } from "./omnik-tcp-client";
 import { STATUS_HTML_PATH, parseStatusHtml, readPageVar } from "./status-html";
+import { STATUS_JSON_PATH, parseStatusJson } from "./status-json";
 
 export interface HttpAuth {
   user: string;
@@ -25,7 +27,7 @@ export interface DiscoveryInfo {
   data: InverterData;
 }
 
-/** Reads `/js/status.js`, or `/status.html` on modules without it. Fields: docs/development/protocol.md. */
+/** Reads `/js/status.js`, or `/status.html` or `/status.json` on modules without it. Fields: docs/development/protocol.md. */
 export class OmnikHttpApi {
   private readonly address: string;
   private readonly auth?: HttpAuth;
@@ -50,36 +52,37 @@ export class OmnikHttpApi {
   }
 
   async getData(): Promise<InverterData> {
-    return (await this.fetchStatus()).data;
+    return (await this.readStatus()).data;
   }
 
   async discover(): Promise<DiscoveryInfo> {
-    const status = await this.fetchStatus();
-    if (!status.wifiStickSn) {
-      throw new ParseError("status page has no WiFi module S/N");
-    }
+    const status = await this.readStatus();
+    if (!status.wifiStickSn) throw new MissingWifiSnError();
     return status;
   }
 
-  private async fetchStatus(): Promise<DiscoveryInfo> {
-    try {
-      return this.parseStatusJs(await this.httpGet("/js/status.js"));
-    } catch (err) {
-      const pageUnusable = err instanceof ParseError || err instanceof UnexpectedResponseError;
-      if (!pageUnusable) throw err;
-      return this.fetchStatusHtml(err);
+  /** `wifiStickSn` is empty when the page doesn't have it. */
+  async readStatus(): Promise<DiscoveryInfo> {
+    let firstError: unknown;
+    for (const { path, parse } of this.statusPages) {
+      try {
+        return parse(await this.httpGet(path));
+      } catch (err) {
+        if (err instanceof UnauthorizedError || err instanceof InverterAsleepError) throw err;
+        firstError ??= err;
+        const pageUnusable = err instanceof ParseError || err instanceof UnexpectedResponseError;
+        if (!pageUnusable) break;
+      }
     }
+    throw firstError;
   }
 
-  /** Some modules answer status.js with a 404 or a blank page (#30). */
-  private async fetchStatusHtml(statusJsError: Error): Promise<DiscoveryInfo> {
-    try {
-      return parseStatusHtml(await this.httpGet(STATUS_HTML_PATH));
-    } catch (err) {
-      const isAnswer = err instanceof UnauthorizedError || err instanceof InverterAsleepError;
-      throw isAnswer ? err : statusJsError;
-    }
-  }
+  /** Which page works differs per module; the others give a 404 or a blank page (#30). */
+  private readonly statusPages = [
+    { path: "/js/status.js", parse: (body: string) => this.parseStatusJs(body) },
+    { path: STATUS_HTML_PATH, parse: parseStatusHtml },
+    { path: STATUS_JSON_PATH, parse: parseStatusJson },
+  ];
 
   private parseStatusJs(body: string): DiscoveryInfo {
     const wifiStickSn = readPageVar(body, "m2mMid") ?? "";

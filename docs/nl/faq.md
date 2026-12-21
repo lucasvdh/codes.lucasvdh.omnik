@@ -26,7 +26,7 @@ Je apparaat staat in HTTP-modus en de webinterface van de omvormer levert die wa
 De webinterface van de omvormer is met wachtwoord beveiligd. De app toont een scherm voor gebruikersnaam en wachtwoord - beide voor-ingevuld met de fabrieksdefault `admin` / `admin` (voor de NS-serie is het `admin` / `500005`). Werken de defaults niet, dan zijn de gegevens ooit gewijzigd; je moet ze achterhalen of de WiFi-module resetten.
 
 ### "Onverwachte reactie van uw Omnik-omvormer"
-De webinterface is bereikbaar maar `/js/status.js` en `/status.html` hebben geen bruikbare payload. De app stuurt je naar het handmatige S/N-invoer-scherm - typ daar het S/N van de sticker (op de externe stick als je die hebt, anders op de omvormer zelf). De app probeert vervolgens TCP, wat vaak werkt voor oudere firmwares.
+De webinterface is bereikbaar maar geen van de statuspagina's (`/js/status.js`, `/status.html`, `/status.json`) heeft een bruikbare payload. De app stuurt je naar het handmatige S/N-invoer-scherm - typ daar het S/N van de sticker (op de externe stick als je die hebt, anders op de omvormer zelf). De app probeert vervolgens TCP, wat vaak werkt voor oudere firmwares.
 
 ### Auto-detect heeft een verkeerd S/N gevonden
 Open *Apparaat-instellingen*, wijzig het *WiFi-module S/N*-veld, sla op. De polling hervat meteen met de nieuwe waarde.

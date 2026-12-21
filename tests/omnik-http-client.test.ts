@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   HostUnreachableError,
   InverterAsleepError,
+  MissingWifiSnError,
   ParseError,
   TimeoutError,
   UnauthorizedError,
@@ -229,5 +230,54 @@ describe("OmnikHttpApi with modules that use status.html (#30)", () => {
     await withPages({ "/status.html": { body: statusHtml({ cover_mid: "" }) } }, async (api) => {
       await assert.rejects(api.discover(), ParseError);
     });
+  });
+});
+
+describe("OmnikHttpApi with modules that use status.json", () => {
+  const JSON_PATH = "/status.json?CMD=inv_query";
+  const statusJson = (values: Record<string, unknown> = {}) =>
+    JSON.stringify({ g_ver: "VER:ME-111001-V1.0.6", i_sn: "", i_modle: "omnik2000tl2", i_pow_n: 1225, i_eday: "10.90", i_eall: "8674.0", ...values });
+
+  it("reads status.json when the other pages are missing", async () => {
+    await withPages({ [JSON_PATH]: { body: statusJson() } }, async (api, requested) => {
+      const status = await api.readStatus();
+      assert.equal(status.model, "omnik2000tl2");
+      assert.equal(status.data.currentPower, 1225);
+      assert.equal(status.data.dailyProduction, 10.9);
+      assert.equal(status.data.totalProduction, 8674);
+      assert.deepEqual(requested, ["/js/status.js", "/status.html", JSON_PATH]);
+    });
+  });
+
+  it("says the WiFi module S/N is missing, so pairing can ask for it", async () => {
+    await withPages({ [JSON_PATH]: { body: statusJson() } }, async (api) => {
+      await assert.rejects(api.discover(), MissingWifiSnError);
+    });
+  });
+
+  it("ignores the energies when today and total are both 0.0", async () => {
+    await withPages({ [JSON_PATH]: { body: statusJson({ i_eday: "0.0", i_eall: "0.0" }) } }, async (api) => {
+      const data = await api.getData();
+      assert.equal(data.currentPower, 1225);
+      assert.ok(Number.isNaN(data.dailyProduction));
+      assert.ok(Number.isNaN(data.totalProduction));
+    });
+  });
+
+  it("treats an empty power value as asleep and 0 W as a reading", async () => {
+    await withPages({ [JSON_PATH]: { body: statusJson({ i_pow_n: "" }) } }, async (api) => {
+      await assert.rejects(api.getData(), InverterAsleepError);
+    });
+    await withPages({ [JSON_PATH]: { body: statusJson({ i_pow_n: 0 }) } }, async (api) => {
+      assert.equal((await api.getData()).currentPower, 0);
+    });
+  });
+
+  it("reports the first error when the answer is not usable JSON", async () => {
+    for (const body of ["<html></html>", "null", "{}", statusJson({ i_pow_n: "x" })]) {
+      await withPages({ [JSON_PATH]: { body } }, async (api) => {
+        await assert.rejects(api.getData(), UnexpectedResponseError);
+      });
+    }
   });
 });
