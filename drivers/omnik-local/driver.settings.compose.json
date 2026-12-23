@@ -89,16 +89,16 @@
           "pl": "Protokół"
         },
         "hint": {
-          "en": "TCP (binary protocol on port 8899) is preferred when supported. It provides AC voltage and inverter temperature in addition to power. HTTP reads /js/status.js and works on more inverters but exposes less data.",
-          "nl": "TCP (binair protocol op poort 8899) heeft de voorkeur als het wordt ondersteund. Dat levert ook AC-spanning en omvormer-temperatuur. HTTP leest /js/status.js en werkt op meer omvormers maar geeft minder data.",
-          "de": "TCP (binäres Protokoll auf Port 8899) wird bevorzugt, wenn unterstützt. Es liefert auch AC-Spannung und Wechselrichter-Temperatur. HTTP liest /js/status.js und funktioniert auf mehr Wechselrichtern, liefert aber weniger Daten.",
-          "fr": "TCP (protocole binaire sur le port 8899) est préféré lorsqu'il est pris en charge. Il fournit également la tension AC et la température de l'onduleur. HTTP lit /js/status.js et fonctionne sur plus d'onduleurs mais expose moins de données.",
-          "it": "TCP (protocollo binario sulla porta 8899) è preferito quando supportato. Fornisce anche tensione AC e temperatura inverter. HTTP legge /js/status.js e funziona su più inverter ma espone meno dati.",
-          "sv": "TCP (binärt protokoll på port 8899) föredras när det stöds. Det ger även AC-spänning och växelriktarens temperatur. HTTP läser /js/status.js och fungerar på fler växelriktare men ger mindre data.",
-          "no": "TCP (binært protokoll på port 8899) foretrekkes når støttet. Det gir også AC-spenning og inverter-temperatur. HTTP leser /js/status.js og fungerer på flere invertere men gir mindre data.",
-          "es": "TCP (protocolo binario en el puerto 8899) es preferido cuando es compatible. Proporciona tensión AC y temperatura del inversor. HTTP lee /js/status.js y funciona en más inversores pero expone menos datos.",
-          "da": "TCP (binært protokol på port 8899) foretrækkes når understøttet. Det giver også AC-spænding og inverter-temperatur. HTTP læser /js/status.js og fungerer på flere invertere men giver mindre data.",
-          "pl": "TCP (protokół binarny na porcie 8899) jest preferowany, gdy obsługiwany. Dostarcza także napięcie AC i temperaturę inwertera. HTTP odczytuje /js/status.js i działa na większej liczbie inwerterów, ale udostępnia mniej danych."
+          "en": "TCP (binary protocol on port 8899) is preferred when supported. It provides AC voltage and inverter temperature in addition to power. HTTP reads the WiFi module's status page and works on more inverters but exposes less data.",
+          "nl": "TCP (binair protocol op poort 8899) heeft de voorkeur als het wordt ondersteund. Dat levert ook AC-spanning en omvormer-temperatuur. HTTP leest de statuspagina van de WiFi-module en werkt op meer omvormers maar geeft minder data.",
+          "de": "TCP (binäres Protokoll auf Port 8899) wird bevorzugt, wenn unterstützt. Es liefert auch AC-Spannung und Wechselrichter-Temperatur. HTTP liest die Statusseite des WiFi-Moduls und funktioniert auf mehr Wechselrichtern, liefert aber weniger Daten.",
+          "fr": "TCP (protocole binaire sur le port 8899) est préféré lorsqu'il est pris en charge. Il fournit également la tension AC et la température de l'onduleur. HTTP lit la page d'état du module WiFi et fonctionne sur plus d'onduleurs mais expose moins de données.",
+          "it": "TCP (protocollo binario sulla porta 8899) è preferito quando supportato. Fornisce anche tensione AC e temperatura inverter. HTTP legge la pagina di stato del modulo WiFi e funziona su più inverter ma espone meno dati.",
+          "sv": "TCP (binärt protokoll på port 8899) föredras när det stöds. Det ger även AC-spänning och växelriktarens temperatur. HTTP läser WiFi-modulens statussida och fungerar på fler växelriktare men ger mindre data.",
+          "no": "TCP (binært protokoll på port 8899) foretrekkes når støttet. Det gir også AC-spenning og inverter-temperatur. HTTP leser statussiden til WiFi-modulen og fungerer på flere invertere men gir mindre data.",
+          "es": "TCP (protocolo binario en el puerto 8899) es preferido cuando es compatible. Proporciona tensión AC y temperatura del inversor. HTTP lee la página de estado del módulo WiFi y funciona en más inversores pero expone menos datos.",
+          "da": "TCP (binært protokol på port 8899) foretrækkes når understøttet. Det giver også AC-spænding og inverter-temperatur. HTTP læser WiFi-modulets statusside og fungerer på flere invertere men giver mindre data.",
+          "pl": "TCP (protokół binarny na porcie 8899) jest preferowany, gdy obsługiwany. Dostarcza także napięcie AC i temperaturę inwertera. HTTP odczytuje stronę statusu modułu WiFi i działa na większej liczbie inwerterów, ale udostępnia mniej danych."
         },
         "value": "tcp",
         "values": [
@@ -120,16 +120,16 @@
           {
             "id": "http",
             "label": {
-              "en": "HTTP (/js/status.js)",
-              "nl": "HTTP (/js/status.js)",
-              "de": "HTTP (/js/status.js)",
-              "fr": "HTTP (/js/status.js)",
-              "it": "HTTP (/js/status.js)",
-              "sv": "HTTP (/js/status.js)",
-              "no": "HTTP (/js/status.js)",
-              "es": "HTTP (/js/status.js)",
-              "da": "HTTP (/js/status.js)",
-              "pl": "HTTP (/js/status.js)"
+              "en": "HTTP (port 80)",
+              "nl": "HTTP (poort 80)",
+              "de": "HTTP (Port 80)",
+              "fr": "HTTP (port 80)",
+              "it": "HTTP (porta 80)",
+              "sv": "HTTP (port 80)",
+              "no": "HTTP (port 80)",
+              "es": "HTTP (puerto 80)",
+              "da": "HTTP (port 80)",
+              "pl": "HTTP (port 80)"
             }
           }
         ]

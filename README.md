@@ -33,7 +33,7 @@ If pairing fails on your inverter, please open an issue with your model name and
 
 1. Find the **WiFi module's IP address** in your router's DHCP table or in the inverter's WiFi configuration page
 2. (Auto-detected during pairing, but if needed manually:) find the **WiFi-module serial number** on a sticker. On most models it's on the external WiFi stick; on TL2-series and other models with a built-in WiFi module the sticker is on the inverter itself. Usually 10 digits starting with `160`/`161`/`604`/`646`.
-3. In Homey, add a new device → Omnik → enter the IP. The S/N is read from the inverter automatically; only fill it in manually if auto-detect can't reach `/js/status.js`.
+3. In Homey, add a new device → Omnik → enter the IP. The S/N is read from the inverter automatically; only fill it in manually if the app can't find it.
 4. The default polling interval is 5 minutes; you can lower it in the device's advanced settings.
 
 ## Development
