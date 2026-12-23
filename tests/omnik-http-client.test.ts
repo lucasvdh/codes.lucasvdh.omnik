@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import http from "node:http";
+import net from "node:net";
 import { describe, it } from "node:test";
 import {
   HostUnreachableError,
@@ -37,7 +39,27 @@ const statusHtml = (values: Record<string, string> = {}) => {
   return `<html><script>${script}</script></html>`;
 };
 
-type Page = { status?: number; body?: string; hang?: boolean };
+// Layout of an Omniksol-3k-TL3-S-NS page (#30); the S/N and Wi-Fi details are made up.
+const NS_STATUS_HTML = `<html><head><script type="text/javascript">
+var webdata_sn = "NLUN0000000000000";
+var webdata_msvn = "";
+var webdata_ssvn = "";
+var webdata_pv_type = "";
+var webdata_rate_p = "";
+var webdata_now_p = "223";
+var webdata_today_e = "0.30";
+var webdata_total_e = "16726.5";
+var webdata_alarm = "";
+var webdata_utime = "0";
+var cover_mid = "600000001";
+var cover_ver = "TEST";
+var cover_wmode = "STA";
+var cover_sta_ssid = "MyHomeWifi";
+var cover_sta_mac = "AABBCC000001";
+function init_main_page(){if(webdata_sn==""){webdata_sn="---"}if(webdata_now_p==""||webdata_now_p==0){webdata_now_p="---"}fileText("webdata_now_p",webdata_now_p+" W");if(webdata_total_e==""){webdata_total_e="---"}}
+</script></head><body onload="init_main_page();"><div class="lab_r2" id="webdata_now_p"></div></body></html>`;
+
+type Page = { status?: number; body?: string; hang?: boolean; reset?: boolean; raw?: string };
 
 async function withPages(pages: Record<string, Page>, run: (api: OmnikHttpApi, requested: string[]) => Promise<void>) {
   const requested: string[] = [];
@@ -46,6 +68,14 @@ async function withPages(pages: Record<string, Page>, run: (api: OmnikHttpApi, r
     requested.push(url);
     const page = pages[url] ?? { status: 404 };
     if (page.hang) return;
+    if (page.raw !== undefined) {
+      req.socket.end(page.raw);
+      return;
+    }
+    if (page.reset) {
+      req.socket.destroy();
+      return;
+    }
     res.writeHead(page.status ?? 200);
     res.end(page.body ?? "");
   });
@@ -177,6 +207,46 @@ describe("OmnikHttpApi with modules that use status.html (#30)", () => {
       });
     });
   }
+
+  for (const [name, statusJs] of [
+    ["missing", { status: 404 }],
+    ["protected", { status: 401 }],
+    ["hanging", { hang: true }],
+    ["dropping the connection", { reset: true }],
+    ["answered without HTTP headers", { raw: "<html>404 File Not Found</html>" }],
+    ["answered with a broken header", { raw: "HTTP/1.0 200 OK\r\nbroken header\r\n\r\n" }],
+  ] as const) {
+    it(`reads the NS series status.html when status.js is ${name}`, async () => {
+      await withPages({ "/js/status.js": statusJs, "/status.html": { body: NS_STATUS_HTML } }, async (api) => {
+        const info = await api.discover();
+        assert.equal(info.wifiStickSn, "600000001");
+        assert.equal(info.inverterName, "NLUN0000000000000");
+        assert.equal(info.model, "");
+        assert.equal(info.data.currentPower, 223);
+        assert.equal(info.data.dailyProduction, 0.3);
+        assert.equal(info.data.totalProduction, 16726.5);
+      });
+    });
+  }
+
+  it("asks for a login when status.js is protected and no other page has readings", async () => {
+    const asleep = statusHtml({ webdata_now_p: "" });
+    for (const page of [{ status: 404 }, { body: "<html></html>" }, { body: asleep }]) {
+      await withPages({ "/js/status.js": { status: 401 }, "/status.html": page }, async (api) => {
+        await assert.rejects(api.discover(), UnauthorizedError);
+      });
+    }
+  });
+
+  it("does not wait for the other pages when the module can't be reached", async (t) => {
+    // A module that is off: the connection attempt never completes.
+    const connect = t.mock.method(http.globalAgent, "createConnection", () =>
+      net.connect({ host: "omnik.invalid", port: 1, timeout: 50, lookup: () => {} }),
+    );
+    const api = new OmnikHttpApi({ address: "127.0.0.1", port: 1, timeoutMs: 50 });
+    await assert.rejects(api.getData(), TimeoutError);
+    assert.equal(connect.mock.callCount(), 1);
+  });
 
   it("does not request status.html when status.js works", async () => {
     await withPages({ "/js/status.js": { body: LEGACY_BODY } }, async (api, requested) => {

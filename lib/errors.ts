@@ -5,6 +5,9 @@ export class TimeoutError extends Error {
   }
 }
 
+/** The module accepted the connection but didn't answer, so another page may still work. */
+export class ResponseTimeoutError extends TimeoutError {}
+
 export class HostUnreachableError extends Error {
   constructor(cause: string) {
     super(`Could not reach inverter: ${cause}`);

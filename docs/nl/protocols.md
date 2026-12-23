@@ -16,7 +16,7 @@ De originele manier waarop Omnik-sticks zijn ontworpen om te communiceren. De ap
 
 ## HTTP (`/js/status.js`, `/status.html` of `/status.json`)
 
-Dezelfde WiFi-module draait ook een kleine webserver. De app haalt `/js/status.js` op en parseert de JavaScript-variabelen daarin. Ontbreekt die pagina of is hij leeg, dan probeert de app `/status.html` en daarna `/status.json`.
+Dezelfde WiFi-module draait ook een kleine webserver. De app haalt `/js/status.js` op en parseert de JavaScript-variabelen daarin. Ontbreekt die pagina, is hij leeg of reageert hij niet goed, dan probeert de app `/status.html` en daarna `/status.json`.
 
 **Wat je via HTTP krijgt:**
 - Actueel AC-vermogen

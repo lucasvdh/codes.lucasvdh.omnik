@@ -16,7 +16,7 @@ The original way Omnik sticks were designed to talk. The app sends a small reque
 
 ## HTTP (`/js/status.js`, `/status.html` or `/status.json`)
 
-The same WiFi module also runs a small web server. The app fetches `/js/status.js` and parses the embedded JavaScript variables. If that page is missing or blank, it tries `/status.html` and then `/status.json`.
+The same WiFi module also runs a small web server. The app fetches `/js/status.js` and parses the embedded JavaScript variables. If that page is missing, blank or doesn't respond properly, it tries `/status.html` and then `/status.json`.
 
 **What you get over HTTP:**
 - Current AC power

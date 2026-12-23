@@ -67,7 +67,7 @@ Some modules require basic auth (often `admin`/`admin`, on the NS series `admin`
 
 ## HTTP, `/status.html` on port 80
 
-Some modules answer `/js/status.js` with a 404 or a blank page and have separate variables in `/status.html` instead (#30). The app only requests this page when `status.js` is unusable. The device stays on protocol `http`.
+Some modules answer `/js/status.js` with a 404 or a blank page and have separate variables in `/status.html` instead (#30). The app only requests this page when `status.js` is unusable: any HTTP error (401 included), no answer after connecting, a dropped connection, a response that isn't valid HTTP or unusable content. If the module can't be reached at all, the app stops right away. A 401 only leads to a login prompt when no page gives readings. The device stays on protocol `http`.
 
 | Variable | Field |
 | --- | --- |
@@ -80,7 +80,8 @@ Some modules answer `/js/status.js` with a 404 or a blank page and have separate
 | `webdata_total_e` | energy lifetime, kWh (not scaled) |
 | `cover_ver`, `cover_sta_mac` | WiFi firmware and MAC address |
 
-- Source: the Omnik2500tl fixture in klaasnicolaas/python-omnikinverter and the script in #30. Not yet verified on a module of our own users, in particular that `cover_mid` is the S/N on the sticker.
+- Source: the Omnik2500tl fixture in klaasnicolaas/python-omnikinverter, and the script and page of an Omniksol-3k-TL3-S-NS (#30). That page leaves the model, firmware and rated power empty. On that module `/js/status.js` gives a response browsers can't parse as HTTP (Safari error -1017), and `cover_mid` is the 10-digit number on the stick without its leading zero.
+- Another variant (an Omniksol 3000TL, also in #30) has no `var webdata_*` at all: `status.html` is an empty template that loads `js/slave.js`, `js/status.js` and `js/utils.js`. Not supported through this page; where its readings come from is unknown. It holds the Wi-Fi name in `addCfg('sta_ssid', ...)`, which the diagnostic report redacts.
 - At night the module is normally off together with the inverter, so the page is unreachable. An empty `webdata_now_p` is treated as asleep too, as a precaution; it has not been seen in practice.
 
 ## HTTP, `/status.json?CMD=inv_query` on port 80

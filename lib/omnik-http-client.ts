@@ -1,8 +1,10 @@
 import http from "node:http";
 import {
+  HostUnreachableError,
   InverterAsleepError,
   MissingWifiSnError,
   ParseError,
+  ResponseTimeoutError,
   TimeoutError,
   UnauthorizedError,
   UnexpectedResponseError,
@@ -63,21 +65,29 @@ export class OmnikHttpApi {
 
   /** `wifiStickSn` is empty when the page doesn't have it. */
   async readStatus(): Promise<DiscoveryInfo> {
-    let firstError: unknown;
+    const errors: unknown[] = [];
     for (const { path, parse } of this.statusPages) {
       try {
         return parse(await this.httpGet(path));
       } catch (err) {
-        if (err instanceof UnauthorizedError || err instanceof InverterAsleepError) throw err;
-        firstError ??= err;
-        const pageUnusable = err instanceof ParseError || err instanceof UnexpectedResponseError;
-        if (!pageUnusable) break;
+        errors.push(err);
+        if (err instanceof InverterAsleepError || this.isModuleOffline(err)) break;
       }
     }
-    throw firstError;
+    // A login may unlock a page with readings, so asking for it comes first.
+    throw (
+      errors.find((err) => err instanceof UnauthorizedError) ??
+      errors.find((err) => err instanceof InverterAsleepError) ??
+      errors[0]
+    );
   }
 
-  /** Which page works differs per module; the others give a 404 or a blank page (#30). */
+  private isModuleOffline(err: unknown): boolean {
+    const neverConnected = err instanceof TimeoutError && !(err instanceof ResponseTimeoutError);
+    return neverConnected || err instanceof HostUnreachableError;
+  }
+
+  /** Which page works differs per module; the others can fail in any way (#30). */
   private readonly statusPages = [
     { path: "/js/status.js", parse: (body: string) => this.parseStatusJs(body) },
     { path: STATUS_HTML_PATH, parse: parseStatusHtml },
@@ -164,8 +174,9 @@ export class OmnikHttpApi {
       );
 
       req.on("timeout", () => {
+        const connected = req.socket?.connecting === false;
         req.destroy();
-        reject(new TimeoutError());
+        reject(connected ? new ResponseTimeoutError() : new TimeoutError());
       });
       req.on("error", (err: NodeJS.ErrnoException) => reject(classifySocketError(err)));
     });
