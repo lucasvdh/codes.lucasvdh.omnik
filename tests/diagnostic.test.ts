@@ -27,6 +27,21 @@ describe("redactStatusPage", () => {
     assert.ok(!redacted.includes("MyHomeWifi"));
     assert.ok(redacted.includes("var webdata_now_p = '219'"));
   });
+
+  it("removes Wi-Fi names and keys from addCfg calls (#30)", () => {
+    const redacted = redactStatusPage(
+      [
+        "addCfg('wifi_on',0x0f070200,'enable');",
+        "addCfg('sta_ssid',0x04df0200,'MyHomeWifi');",
+        `addCfg("sta_key", 0x04e00200, "secret'123");`,
+        "addCfg('ap_key',0x04e10200,'it\\'s secret');",
+      ].join("\n"),
+    );
+    assert.ok(!redacted.includes("MyHomeWifi"));
+    assert.ok(!redacted.includes("secret"));
+    assert.ok(redacted.includes("addCfg('sta_ssid',0x04df0200,\"<redacted>\");"));
+    assert.ok(redacted.includes("addCfg('wifi_on',0x0f070200,'enable');"));
+  });
 });
 
 describe("inspectStatusPage", () => {

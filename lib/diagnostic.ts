@@ -16,6 +16,10 @@ export function redactStatusPage(body: string): string {
     .replace(/(var\s+(\w+)\s*=\s*)("[^"]*"|'[^']*')/g, (match, prefix: string, name: string) =>
       SECRET_STATUS_VAR.test(name) ? `${prefix}"<redacted>"` : match,
     )
+    .replace(
+      /(addCfg\(\s*["'](\w+)["']\s*,[^,)]*,\s*)("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g,
+      (match, prefix: string, name: string) => (SECRET_STATUS_VAR.test(name) ? `${prefix}"<redacted>"` : match),
+    )
     .replace(/("(\w+)"\s*:\s*)"[^"]*"/g, (match, prefix: string, name: string) =>
       SECRET_STATUS_VAR.test(name) ? `${prefix}"<redacted>"` : match,
     )
